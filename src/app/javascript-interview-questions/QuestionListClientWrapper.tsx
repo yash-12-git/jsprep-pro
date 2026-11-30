@@ -3,13 +3,15 @@
 /**
  * src/app/javascript-interview-questions/QuestionList.tsx
  *
- * Client component — loads questions via useQuestions (client-side Firebase SDK).
- * The parent page.tsx is a server component and cannot call getQuestions directly.
+ * Client component for the expand/collapse state. The server parent
+ * (QuestionList.tsx) reads the questions and passes only the fields shown here.
  */
 
 import { useState } from "react";
 import Link from "next/link";
 import type { Question } from "@/types/question";
+
+export type ListQuestion = Pick<Question, "id" | "slug" | "title" | "difficulty" | "type" | "category">;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -17,7 +19,7 @@ export default function QuestionListClientWrapper({
   questions,
   categories,
 }: {
-  questions: Question[];
+  questions: ListQuestion[];
   categories: string[];
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
@@ -26,7 +28,7 @@ export default function QuestionListClientWrapper({
   // Return null — parent renders static fallback
   if (!questions.length) return null;
 
-  const byCategory = questions.reduce<Record<string, Question[]>>((acc, q) => {
+  const byCategory = questions.reduce<Record<string, ListQuestion[]>>((acc, q) => {
     const cat = q.category ?? "General";
     if (!acc[cat]) acc[cat] = [];
     acc[cat].push(q);

@@ -1,14 +1,11 @@
-"use client";
-
 /**
  * DownloadPDFButton
  *
- * Triggers the browser's native print dialog — in every modern browser
- * (Chrome, Safari, Firefox, Edge) the print dialog has "Save as PDF"
- * as the default destination.
+ * Links straight to the cheat sheet's PDF in /public, so one tap saves a real
+ * file on any device (the old print dialog route didn't, on phones), and search
+ * engines can find the PDF itself. The PDFs are rendered from the pages' print
+ * styles by scripts/render-cheatsheet-pdfs.sh; re-run it after editing a sheet.
  */
-
-import { useState } from "react";
 
 const DownloadIcon = () => (
   <svg
@@ -28,33 +25,10 @@ const DownloadIcon = () => (
   </svg>
 );
 
-export default function DownloadPDFButton() {
-  const [state, setState] = useState<"idle" | "tip">("idle");
-
-  function handleClick() {
-    setState("tip");
-    setTimeout(() => {
-      window.print();
-      setTimeout(() => setState("idle"), 500);
-    }, 80);
-  }
-
+export default function DownloadPDFButton({ href }: { href: string }) {
   return (
-    <div>
-      <button
-        type="button"
-        onClick={handleClick}
-        className="no-print btn btn--primary"
-      >
-        <DownloadIcon /> Download PDF
-      </button>
-      {state === "tip" && (
-        <p className="doc-meta">
-          <span>
-            In the print dialog, set Destination to <strong>Save as PDF</strong>
-          </span>
-        </p>
-      )}
-    </div>
+    <a href={href} download className="no-print btn btn--primary">
+      <DownloadIcon /> Download PDF
+    </a>
   );
 }

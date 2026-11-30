@@ -1,7 +1,7 @@
 import { getQuestions } from "@/lib/cachedQueries";
 import { getServerTrack } from "@/lib/getServerTrack";
 import { Track } from "@/lib/tracks";
-import QuestionListClientWrapper from "./QuestionListClientWrapper";
+import QuestionListClientWrapper, { type ListQuestion } from "./QuestionListClientWrapper";
 
 export default async function InterviewQuestionList({ forcedTrack }: { forcedTrack?: Track } = {}) {
   const track = forcedTrack ?? (await getServerTrack());
@@ -19,7 +19,20 @@ export default async function InterviewQuestionList({ forcedTrack }: { forcedTra
       pageSize: 300,
     }).catch(() => ({ questions: [] })),
   ]);
-  const allQuestions = [...theory.questions, ...output.questions, ...debug.questions];
+  // Only what the list shows: passing whole questions sent every answer to the
+  // browser, about 0.5 MB of HTML on the JavaScript hub.
+  const allQuestions: ListQuestion[] = [
+    ...theory.questions,
+    ...output.questions,
+    ...debug.questions,
+  ].map(({ id, slug, title, difficulty, type, category }) => ({
+    id,
+    slug,
+    title,
+    difficulty,
+    type,
+    category,
+  }));
 
   const categories = Array.from(
     new Set(

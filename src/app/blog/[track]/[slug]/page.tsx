@@ -9,6 +9,7 @@ import Link from "next/link";
 import { DocClose, DocHero, LinkGrid } from "@/components/seo/DocParts";
 import {
   pageMeta,
+  fitTitle,
   articleSchema,
   breadcrumbSchema,
   faqSchema,
@@ -42,7 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const canonicalTrack = post.track ?? "javascript";
   return {
     ...pageMeta({
-      title: post.title,
+      title: fitTitle(post.title),
       description: post.excerpt,
       path: `/blog/${canonicalTrack}/${post.slug}`,
       keywords: post.keywords,

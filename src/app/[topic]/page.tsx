@@ -9,7 +9,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { pageMeta, faqSchema, breadcrumbSchema, SEO_YEAR } from "@/lib/seo/seo";
+import { pageMeta, faqSchema, breadcrumbSchema, SEO_YEAR, MAX_TITLE } from "@/lib/seo/seo";
 import { getTopicFaqs, TOPIC_FAQS } from "@/data/seo/topicFaqs";
 import TopicQuestionList from "./TopicQuestionList";
 import { DocClose, DocHero, LinkGrid } from "@/components/seo/DocParts";
@@ -41,6 +41,25 @@ function metaDescription(text: string, suffix: string, max = 155): string {
   return base.slice(0, base.lastIndexOf(" ", max - 1)).replace(/[,;:.\s—-]+$/, "") + "…";
 }
 
+/**
+ * "<topic> (<year>)" when it fits; long ones ("Bundle Optimization (Tree
+ * Shaking, Code Splitting) — System Design Interview Guide") lose the guide
+ * tail, then the bracketed list, then spell JavaScript as JS.
+ */
+function topicTitle(title: string): string {
+  const full = `${title} (${SEO_YEAR})`;
+  if (full.length <= MAX_TITLE) return full;
+  const base = title.replace(/ — [\w ]*Interview Guide$/, "").replace(/ Interview Questions$/, "");
+  const bare = base.replace(/ \([^)]*\)/g, "");
+  const tries = [
+    `${base} Interview Questions (${SEO_YEAR})`,
+    `${base} Interview Guide (${SEO_YEAR})`,
+    `${bare} Interview Questions (${SEO_YEAR})`,
+    `${bare.replace(/^JavaScript /, "JS ")} Interview Questions (${SEO_YEAR})`,
+  ];
+  return tries.find((t) => t.length <= MAX_TITLE) ?? full;
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { topic: slug } = await params;
   const topic = await getTopicBySlug(slug);
@@ -50,7 +69,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? " Code examples, common mistakes and interview Q&As."
     : " Practise with AI feedback.";
   return pageMeta({
-    title: `${topic.title} (${SEO_YEAR})`,
+    title: topicTitle(topic.title),
     // The hand-written description, never a slice of the mental model: cutting
     // that at a fixed length left half-words in Google's snippet.
     description: metaDescription(topic.description, suffix),

@@ -245,7 +245,7 @@ export default function CheatsheetPage() {
           lede="A complete quick-reference for every React concept you need to know before your frontend interview. Printable, bookmarkable, shareable."
           actions={
             <>
-              <DownloadPDFButton />
+              <DownloadPDFButton href="/react-interview-cheatsheet.pdf" />
               <Link href="/auth" className="btn">
                 Practice these concepts
               </Link>
@@ -264,6 +264,12 @@ export default function CheatsheetPage() {
               {s.title}
             </a>
           ))}
+        </div>
+
+        {/* Only in the PDF: the page header is hidden there, so this names the sheet and where it lives. */}
+        <div className="sheet-print-head">
+          <p className="sheet-print-head__title">React Interview Cheat Sheet</p>
+          <p>jsprep.pro/react-interview-cheatsheet</p>
         </div>
 
         {/* Cheatsheet grid */}
@@ -333,11 +339,24 @@ export default function CheatsheetPage() {
           __html: `
         code { font-family: var(--font-outlier); }
 
+        .sheet-print-head { display: none; }
+
         @media print {
           .no-print, nav, header, footer,
           [class*="navbar"], [class*="Navbar"] { display: none !important; }
 
           @page { size: A4; margin: 1.5cm 1.4cm; }
+
+          /* The site defaults to the dark scheme, which Chrome uses for the page margins. */
+          :root { color-scheme: light !important; }
+          .site-shell, .site-main { background: white !important; }
+
+          .sheet-print-head {
+            display: flex !important; justify-content: space-between; align-items: baseline;
+            border-bottom: 2px solid #2383e2; padding-bottom: 0.4rem; margin-bottom: 0.75rem;
+          }
+          .sheet-print-head p { margin: 0 !important; font-size: 9pt !important; color: #787774 !important; }
+          .sheet-print-head .sheet-print-head__title { font-size: 16pt !important; font-weight: 600; color: #111 !important; }
 
           html, body {
             background: white !important;
@@ -414,7 +433,7 @@ export default function CheatsheetPage() {
             margin-top: 1rem; border-top: 1px solid #e9e9e7; padding-top: 0.5rem;
           }
 
-          section:last-of-type, header,
+          header,
           nav[aria-label],
           [data-print-hide="true"] { display: none !important; }
         }

@@ -134,6 +134,21 @@ interface PageMetaOptions {
   noindex?: boolean;
 }
 
+/** Longest title Bing doesn't flag; Google cuts results shorter still. */
+export const MAX_TITLE = 70;
+
+/**
+ * A search title from a long article headline: the part before the first
+ * ": " or " — " when that says enough, else cut at a word. The page's own
+ * heading keeps the full headline.
+ */
+export function fitTitle(title: string, max = MAX_TITLE): string {
+  if (title.length <= max) return title;
+  const lead = title.split(/: | — /)[0];
+  if (lead.length >= 20 && lead.length <= max) return lead;
+  return title.slice(0, title.lastIndexOf(" ", max - 1)).replace(/[,;:\s—-]+$/, "") + "…";
+}
+
 export function pageMeta(opts: PageMetaOptions): Metadata {
   const {
     title,
@@ -148,7 +163,10 @@ export function pageMeta(opts: PageMetaOptions): Metadata {
   } = opts;
 
   const url = `${SITE.domain}${path}`;
-  const fullTitle = title.includes("JSPrep") ? title : `${title} — JSPrep Pro`;
+  // The brand only when it fits: Bing flags titles over 70 characters, and
+  // search results cut the end off long ones anyway.
+  const branded = `${title} — JSPrep Pro`;
+  const fullTitle = title.includes("JSPrep") || branded.length > MAX_TITLE ? title : branded;
   const image = opts.image ?? `${SITE.domain}/og-default.png`;
 
   const trackKw = track ? TRACK_KEYWORDS[track] : [];

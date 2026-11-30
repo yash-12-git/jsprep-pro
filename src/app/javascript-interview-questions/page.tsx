@@ -16,9 +16,11 @@ import {
 // ─── Static metadata ──────────────────────────────────────────────────────────
 
 export const metadata: Metadata = pageMeta({
-  title: `JavaScript Interview Questions With Answers (${SEO_YEAR})`,
+  // Bing showed this page 560 times for 13 clicks with a generic snippet; the
+  // count and the practice formats are what set it apart in results.
+  title: `200+ JavaScript Interview Questions With Answers (${SEO_YEAR})`,
   description:
-    "JavaScript interview questions with detailed answers and code examples. Covers closures, event loop, promises, async/await, prototypes, this keyword, type coercion and more.",
+    "200+ JavaScript interview questions with answers on closures, the event loop, promises, this and prototypes, plus output puzzles and debug tasks. Free.",
   path: "/javascript-interview-questions",
 });
 
