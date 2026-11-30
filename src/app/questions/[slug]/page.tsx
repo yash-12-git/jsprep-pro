@@ -10,6 +10,7 @@ import {
   catToSlug,
   SITE,
   demoteH1,
+  SEO_YEAR,
 } from "@/lib/seo/seo";
 import type { Question } from "@/types/question";
 import InlineEvaluator from "@/components/ui/InlineEvaluater";
@@ -50,7 +51,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!cat) return {};
   const track = (qs.find((q: any) => q.category === cat)?.track as string) ?? "javascript";
   return pageMeta({
-    title: `${cat} Interview Questions (With Answers)`,
+    title: `${cat} Interview Questions (${SEO_YEAR}, With Answers)`,
     description: `${cat} interview questions with detailed answers and code examples. Master ${cat} concepts for your frontend interview.`,
     path: `/questions/${slug}`,
     keywords: [

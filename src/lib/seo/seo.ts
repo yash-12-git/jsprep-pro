@@ -14,6 +14,8 @@ import { Track } from "../tracks";
 
 const DEFAULT_PRICING = getPricingForCountry("IN");
 
+export { SEO_YEAR } from "@/lib/seoYear";
+
 export const SITE = {
   name: "JSPrep Pro",
   domain: "https://jsprep.pro",

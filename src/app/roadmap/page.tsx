@@ -6,18 +6,19 @@ import type { Metadata } from "next";
 import { DocHero, DocSection, LinkGrid } from "@/components/seo/DocParts";
 import { RoadmapClient } from "./RoadmapClient";
 import { ROADMAP, TOTAL_DAYS, TOTAL_WEEKS } from "@/data/roadmap/roadmapData";
+import { SEO_YEAR } from "@/lib/seo/seo";
 
 // ─── Canonical URL (update if domain changes) ────────────────────────────────
 const CANONICAL = "https://jsprep.pro/roadmap";
 
 // ─── SEO Metadata ─────────────────────────────────────────────────────────────
 export const metadata: Metadata = {
-  title: "Frontend Developer Roadmap 2026 — JavaScript, React & DSA",
+  title: `Frontend Developer Roadmap ${SEO_YEAR} — JavaScript, React & DSA`,
   description:
-    "The complete frontend developer roadmap for 2026. A 16-week, 112-day structured plan covering JavaScript, React, system design, machine coding, and DSA to prepare for product-company interviews.",
+    `The complete frontend developer roadmap for ${SEO_YEAR}. A 16-week, 112-day structured plan covering JavaScript, React, system design, machine coding, and DSA to prepare for product-company interviews.`,
   keywords: [
     "frontend roadmap",
-    "frontend developer roadmap 2026",
+    `frontend developer roadmap ${SEO_YEAR}`,
     "javascript roadmap",
     "react roadmap",
     "frontend interview preparation",
@@ -25,7 +26,7 @@ export const metadata: Metadata = {
     "react interview roadmap",
     "how to become frontend developer",
     "frontend developer learning path",
-    "web developer roadmap 2026",
+    `web developer roadmap ${SEO_YEAR}`,
     "frontend roadmap india",
     "javascript learning path",
     "react learning path",
@@ -36,14 +37,14 @@ export const metadata: Metadata = {
   openGraph: {
     type: "article",
     url: CANONICAL,
-    title: "Frontend Developer Roadmap 2026 — JavaScript, React & DSA — JSPrep Pro",
+    title: `Frontend Developer Roadmap ${SEO_YEAR} — JavaScript, React & DSA — JSPrep Pro`,
     description:
       "16-week structured roadmap: JavaScript internals → React deep dive → machine coding → DSA → system design. 112 daily tasks with progress tracking. Used by 5,000+ frontend developers.",
     siteName: "JSPrep Pro",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Frontend Developer Roadmap 2026 — JSPrep Pro",
+    title: `Frontend Developer Roadmap ${SEO_YEAR} — JSPrep Pro`,
     description:
       "16-week plan: JS → React → Machine Coding → DSA → System Design. 112 daily tasks, progress tracked in browser.",
   },
@@ -56,7 +57,7 @@ function articleSchema() {
     "@context": "https://schema.org",
     "@type": "Article",
     headline:
-      "Frontend Developer Roadmap 2026 — JavaScript, React, DSA & System Design",
+      `Frontend Developer Roadmap ${SEO_YEAR} — JavaScript, React, DSA & System Design`,
     description:
       "A 16-week, 112-day structured execution plan for frontend developers targeting ₹25+ LPA roles. Covers JavaScript internals, React deep dive, machine coding, data structures, and system design.",
     url: CANONICAL,
@@ -75,7 +76,7 @@ function articleSchema() {
     // set to every build's date.
     datePublished: "2026-04-25",
     keywords:
-      "frontend roadmap, javascript roadmap, react roadmap, frontend developer 2026",
+      `frontend roadmap, javascript roadmap, react roadmap, frontend developer ${SEO_YEAR}`,
     mainEntityOfPage: { "@type": "WebPage", "@id": CANONICAL },
   });
 }
@@ -83,8 +84,8 @@ function articleSchema() {
 function faqSchema() {
   const faqs = [
     {
-      q: "What is the best frontend developer roadmap for 2026?",
-      a: "The best frontend roadmap for 2026 covers: JavaScript internals (closures, event loop, prototypes), React deep dive (hooks, rendering, performance), machine coding practice (30+ UI components), DSA for frontend interviews, and system design. This 16-week, 112-day roadmap on JSPrep covers all of these in a structured daily plan.",
+      q: `What is the best frontend developer roadmap for ${SEO_YEAR}?`,
+      a: `The best frontend roadmap for ${SEO_YEAR} covers: JavaScript internals (closures, event loop, prototypes), React deep dive (hooks, rendering, performance), machine coding practice (30+ UI components), DSA for frontend interviews, and system design. This 16-week, 112-day roadmap on JSPrep covers all of these in a structured daily plan.`,
     },
     {
       q: "How long does it take to learn frontend development?",
@@ -127,7 +128,7 @@ function learningResourceSchema() {
   return JSON.stringify({
     "@context": "https://schema.org",
     "@type": "LearningResource",
-    name: "Frontend Developer Roadmap 2026",
+    name: `Frontend Developer Roadmap ${SEO_YEAR}`,
     description:
       "16-week structured learning path for frontend developers: JavaScript, React, machine coding, DSA, and system design.",
     url: CANONICAL,
@@ -206,8 +207,8 @@ function RoadmapOutline() {
 function RoadmapFAQ() {
   const faqs = [
     {
-      q: "What is the best frontend developer roadmap for 2026?",
-      a: "The best frontend roadmap for 2026 covers JavaScript internals, React deep dive, machine coding practice, DSA, and system design. This 16-week plan covers all of these with 112 daily structured tasks.",
+      q: `What is the best frontend developer roadmap for ${SEO_YEAR}?`,
+      a: `The best frontend roadmap for ${SEO_YEAR} covers JavaScript internals, React deep dive, machine coding practice, DSA, and system design. This 16-week plan covers all of these with 112 daily structured tasks.`,
     },
     {
       q: "How long does it take to become a frontend developer?",
@@ -226,12 +227,12 @@ function RoadmapFAQ() {
       a: "Machine coding asks you to build a complete UI component (autocomplete, infinite scroll, drag-and-drop kanban) from scratch in 45–60 minutes. Month 3 of this roadmap dedicates two full weeks to machine coding practice.",
     },
     {
-      q: "What is the JavaScript roadmap for 2026?",
-      a: "The 2026 JavaScript roadmap covers: execution context, closures, event loop, async/await, prototypes, ES6+ features, memory management, and polyfills.",
+      q: `What is the JavaScript roadmap for ${SEO_YEAR}?`,
+      a: `The ${SEO_YEAR} JavaScript roadmap covers: execution context, closures, event loop, async/await, prototypes, ES6+ features, memory management, and polyfills.`,
     },
     {
-      q: "What is the React roadmap for 2026?",
-      a: "The 2026 React roadmap covers: Fiber architecture, reconciliation, all hooks, custom hooks, performance optimization, portals, error boundaries, and React 18 concurrent features.",
+      q: `What is the React roadmap for ${SEO_YEAR}?`,
+      a: `The ${SEO_YEAR} React roadmap covers: Fiber architecture, reconciliation, all hooks, custom hooks, performance optimization, portals, error boundaries, and concurrent rendering in React 18 and 19.`,
     },
   ];
 
@@ -280,7 +281,7 @@ export default function RoadmapPage() {
 
       <main className="doc">
         <DocHero
-          title={`Frontend Developer Roadmap 2026: ${TOTAL_WEEKS} Weeks, ${TOTAL_DAYS} Days`}
+          title={`Frontend Developer Roadmap ${SEO_YEAR}: ${TOTAL_WEEKS} Weeks, ${TOTAL_DAYS} Days`}
           lede="JavaScript, React, Machine Coding, DSA, System Design"
           meta={
             <>

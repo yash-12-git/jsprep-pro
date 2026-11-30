@@ -10,11 +10,11 @@ import {
   TipSteps,
 } from "@/components/seo/DocParts";
 import { Suspense } from "react";
-import { pageMeta } from "@/lib/seo/seo";
+import { pageMeta, SEO_YEAR } from "@/lib/seo/seo";
 import InterviewQuestionList from "../javascript-interview-questions/QuestionList";
 
 export const metadata: Metadata = pageMeta({
-  title: "Frontend System Design Interview Questions (2026)",
+  title: `Frontend System Design Interview Questions (${SEO_YEAR})`,
   description:
     "Frontend system design interview questions with detailed answers. Covers rendering strategies, microfrontends, bundle optimization, caching, authentication, security, state management, Core Web Vitals, and more.",
   path: "/system-design-interview-questions",

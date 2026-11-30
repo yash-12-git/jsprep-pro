@@ -14,7 +14,7 @@ export default function SiteFooter() {
   return (
     <footer className="site-footer">
       <div className="site-footer__inner">
-        <p>© 2026 JSPrep Pro</p>
+        <p>© {new Date().getFullYear()} JSPrep Pro</p>
         <nav aria-label="Footer">
           {LINKS.map((l) => (
             <Link key={l.href} href={l.href}>

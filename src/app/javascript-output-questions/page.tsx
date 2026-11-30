@@ -12,6 +12,7 @@ import {
   faqSchema,
   breadcrumbSchema,
   KEYWORDS,
+  SEO_YEAR,
 } from "@/lib/seo/seo";
 import SEOPredictionCard from "@/components/seo/SEOPredictionCard";
 import SEOHeroCTA from "../dashboard/components/SeoHeroCta";
@@ -21,7 +22,7 @@ import { headers } from "next/headers";
 import { getBilledPricing } from "@/lib/pricing";
 
 export const metadata: Metadata = pageMeta({
-  title: "JavaScript Output Questions: Predict the Console.log (2026)",
+  title: `JavaScript Output Questions: Predict the Console.log (${SEO_YEAR})`,
   description:
     "Practice JavaScript output prediction questions. See the code, predict what console.log prints — covers event loop, closures, hoisting, type coercion, and this binding.",
   path: "/javascript-output-questions",

@@ -10,13 +10,13 @@ import {
   TipSteps,
 } from "@/components/seo/DocParts";
 import { Suspense } from "react";
-import { pageMeta } from "@/lib/seo/seo";
+import { pageMeta, SEO_YEAR } from "@/lib/seo/seo";
 import InterviewQuestionList from "../javascript-interview-questions/QuestionList";
 
 // ─── Static metadata ──────────────────────────────────────────────────────────
 
 export const metadata: Metadata = pageMeta({
-  title: "React Interview Questions With Answers (2026)",
+  title: `React Interview Questions With Answers (${SEO_YEAR})`,
   description:
     "React interview questions with detailed answers and code examples. Covers components, hooks, state management, lifecycle methods, context, and more.",
   path: "/react-interview-questions",

@@ -10,11 +10,11 @@ import {
   TipSteps,
 } from "@/components/seo/DocParts";
 import { Suspense } from "react";
-import { pageMeta } from "@/lib/seo/seo";
+import { pageMeta, SEO_YEAR } from "@/lib/seo/seo";
 import InterviewQuestionList from "../javascript-interview-questions/QuestionList";
 
 export const metadata: Metadata = pageMeta({
-  title: "TypeScript Interview Questions With Answers (2026)",
+  title: `TypeScript Interview Questions With Answers (${SEO_YEAR})`,
   description:
     "TypeScript interview questions with detailed answers and code examples. Covers types vs interfaces, generics, utility types, type guards, mapped types, decorators, and more.",
   path: "/typescript-interview-questions",

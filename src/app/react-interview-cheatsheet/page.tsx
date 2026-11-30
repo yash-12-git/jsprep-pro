@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { C } from "@/styles/tokens";
 import { DocClose, DocHero, DocSection, RelatedLinks } from "@/components/seo/DocParts";
-import { pageMeta, breadcrumbSchema } from "@/lib/seo/seo";
+import { pageMeta, breadcrumbSchema, SEO_YEAR } from "@/lib/seo/seo";
 import DownloadPDFButton from "../javascript-interview-cheatsheet/DownloadPdfButton";
 
 export const metadata: Metadata = pageMeta({
-  title: "React Interview Cheat Sheet 2026 (Printable PDF)",
+  title: `React Interview Cheat Sheet ${SEO_YEAR} (Printable PDF)`,
   description:
     "The ultimate React interview cheat sheet. Covers hooks, state management, lifecycle methods, context, and more. Free printable PDF.",
   path: "/react-interview-cheatsheet",

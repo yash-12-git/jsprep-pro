@@ -9,7 +9,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { pageMeta, faqSchema, breadcrumbSchema } from "@/lib/seo/seo";
+import { pageMeta, faqSchema, breadcrumbSchema, SEO_YEAR } from "@/lib/seo/seo";
 import { getTopicFaqs, TOPIC_FAQS } from "@/data/seo/topicFaqs";
 import TopicQuestionList from "./TopicQuestionList";
 import { DocClose, DocHero, LinkGrid } from "@/components/seo/DocParts";
@@ -33,16 +33,27 @@ export async function generateStaticParams() {
   }
 }
 
+/** Up to ~155 characters, the suffix only when it fits, cut at a word. */
+function metaDescription(text: string, suffix: string, max = 155): string {
+  const base = text.replace(/\s+/g, " ").trim();
+  if (base.length + suffix.length <= max) return base + suffix;
+  if (base.length <= max) return base;
+  return base.slice(0, base.lastIndexOf(" ", max - 1)).replace(/[,;:.\s—-]+$/, "") + "…";
+}
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { topic: slug } = await params;
   const topic = await getTopicBySlug(slug);
   if (!topic) return {};
   const hasConceptHub = !!(topic.mentalModel || topic.deepDive);
+  const suffix = hasConceptHub
+    ? " Code examples, common mistakes and interview Q&As."
+    : " Practise with AI feedback.";
   return pageMeta({
-    title: `${topic.title}`,
-    description: hasConceptHub
-      ? `${(topic.mentalModel ?? topic.description).slice(0, 85)} — code examples, common mistakes, and ${topic.questionCount} interview Q&As.`
-      : `${topic.description.slice(0, 110)} Practice with AI feedback on ${topic.questionCount} questions.`,
+    title: `${topic.title} (${SEO_YEAR})`,
+    // The hand-written description, never a slice of the mental model: cutting
+    // that at a fixed length left half-words in Google's snippet.
+    description: metaDescription(topic.description, suffix),
     path: `/${topic.slug}`,
     keywords: [
       `${topic.keyword} interview questions`,

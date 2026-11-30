@@ -8,6 +8,7 @@ import Link from "next/link";
 import { css } from "@emotion/react";
 import { C } from "@/styles/tokens";
 import { headBlock, sh2, ssub, btnO, measured, statN, statL, chipRow, chip, sprintCTASub } from "@/app/page.styles";
+import { SEO_YEAR } from "@/lib/seoYear";
 
 // ─── Static data ─────────────────────────────────────────────────────────────
 
@@ -133,7 +134,7 @@ export function RoadmapBanner() {
     <div role="region" aria-labelledby="roadmap-banner-heading">
       <div css={headBlock}>
         <h2 id="roadmap-banner-heading" css={sh2}>
-          3. Frontend Developer Roadmap 2026
+          3. Frontend Developer Roadmap {SEO_YEAR}
         </h2>
         <p css={ssub}>
           Stop wondering what to learn next. 112 daily tasks: JS, React, machine

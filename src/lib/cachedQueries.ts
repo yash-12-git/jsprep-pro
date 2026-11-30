@@ -27,6 +27,8 @@
  */
 
 import { unstable_cache } from "next/cache";
+import { SEO_YEAR } from "@/lib/seoYear";
+import type { BlogPost } from "@/types/blogPost";
 
 import {
   getTopics,
@@ -153,13 +155,30 @@ export const getRelatedTopics = (slugs: string[], track?: string) => {
 
 // ─── Blog posts ───────────────────────────────────────────────────────────────
 
+// Posts may write "{year}" in a title, excerpt, keyword or the body, e.g.
+// "Top 50 JavaScript Interview Questions ({year})". It's filled in here, after
+// the cache, so it always shows SEO_YEAR and never needs editing by hand. The
+// admin editor reads Firestore directly and keeps the placeholder.
+const YEAR = /\{year\}/g;
+const fillYear = <P extends BlogPost | null>(post: P): P => {
+  if (!post) return post;
+  const y = String(SEO_YEAR);
+  return {
+    ...post,
+    title: post.title?.replace(YEAR, y),
+    excerpt: post.excerpt?.replace(YEAR, y),
+    content: post.content?.replace(YEAR, y),
+    keywords: post.keywords?.map((k) => k.replace(YEAR, y)),
+  };
+};
+
 /** All published posts — for /blog listing + sitemaps */
 export const getPublishedBlogPosts = ({ track }: { track?: string } = {}) =>
   cacheNonEmpty(
     () => getBlogPosts({ status: "published", track }),
     ["published-blog-posts", track ? `track-${track}` : "all-tracks"],
     [CACHE_TAGS.blogPosts],
-  )();
+  )().then((posts) => posts.map(fillYear));
 
 /** Blog post slugs — for generateStaticParams */
 export const getBlogPostSlugs = ({ track }: { track?: string } = {}) =>
@@ -178,7 +197,7 @@ export const getBlogPostBySlug = (slug: string) =>
     () => _getBlogPostBySlug(slug),
     ["blog-post-by-slug", slug],
     [CACHE_TAGS.blogPosts, `blog-${slug}`],
-  )();
+  )().then(fillYear);
 
 /** Posts linked to a topic — topicSlug baked into key */
 export const getBlogPostsForTopic = (topicSlug: string) =>
@@ -186,7 +205,7 @@ export const getBlogPostsForTopic = (topicSlug: string) =>
     () => _getBlogPostsForTopic(topicSlug),
     ["blog-posts-for-topic", topicSlug],
     [CACHE_TAGS.blogPosts, CACHE_TAGS.topics],
-  )();
+  )().then((posts) => posts.map(fillYear));
 
 // ─── Questions ────────────────────────────────────────────────────────────────
 

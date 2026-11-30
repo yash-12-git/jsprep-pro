@@ -401,7 +401,7 @@ export const REACT_BLOG_FAQS: Record<string, FAQItem[]> = {
     },
     {
       question: 'What is Redux Toolkit and how is it different from original Redux?',
-      answer: 'Redux Toolkit (RTK) is the official recommended way to write Redux in 2025. It eliminates the main pain points of original Redux: no need for hand-written action type constants, reducers now use Immer so you can write mutations directly, configureStore sets up middleware automatically, and createAsyncThunk handles async operations cleanly. RTK reduces Redux boilerplate by roughly 70% compared to original Redux patterns.',
+      answer: 'Redux Toolkit (RTK) is the officially recommended way to write Redux. It eliminates the main pain points of original Redux: no need for hand-written action type constants, reducers now use Immer so you can write mutations directly, configureStore sets up middleware automatically, and createAsyncThunk handles async operations cleanly. RTK reduces Redux boilerplate by roughly 70% compared to original Redux patterns.',
     },
     {
       question: 'What are Zustand and Jotai?',
@@ -470,7 +470,7 @@ export const TYPESCRIPT_BLOG_FAQS: Record<string, FAQItem[]> = {
     },
     {
       question: 'Should I use TypeScript for every JavaScript project?',
-      answer: 'TypeScript provides the most value in medium-to-large projects, shared libraries, codebases with multiple developers, and projects that involve complex data shapes from APIs. The upfront cost of adding TypeScript to very small scripts or one-person prototypes often outweighs the benefits. In 2025, TypeScript is the default choice for any production frontend or Node.js project.',
+      answer: 'TypeScript provides the most value in medium-to-large projects, shared libraries, codebases with multiple developers, and projects that involve complex data shapes from APIs. The upfront cost of adding TypeScript to very small scripts or one-person prototypes often outweighs the benefits. Today, TypeScript is the default choice for any production frontend or Node.js project.',
     },
     {
       question: 'What does enabling strict mode do in TypeScript?',

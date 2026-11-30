@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { C } from "@/styles/tokens";
 import { DocClose, DocHero, DocSection, RelatedLinks } from "@/components/seo/DocParts";
-import { pageMeta, breadcrumbSchema } from "@/lib/seo/seo";
+import { pageMeta, breadcrumbSchema, SEO_YEAR } from "@/lib/seo/seo";
 import DownloadPDFButton from "./DownloadPdfButton";
 
 export const metadata: Metadata = pageMeta({
-  title: "JavaScript Interview Cheat Sheet 2026 (Printable PDF)",
+  title: `JavaScript Interview Cheat Sheet ${SEO_YEAR} (Printable PDF)`,
   description:
     "The ultimate JavaScript interview cheat sheet. Covers closures, event loop, promises, async/await, this keyword, prototypes, array methods, and more. Free printable PDF.",
   path: "/javascript-interview-cheatsheet",

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { pageMeta } from "@/lib/seo/seo";
+import { pageMeta, SEO_YEAR } from "@/lib/seo/seo";
 import QuestionList from "./QuestionList";
 import {
   DocClose,
@@ -16,7 +16,7 @@ import {
 // ─── Static metadata ──────────────────────────────────────────────────────────
 
 export const metadata: Metadata = pageMeta({
-  title: "JavaScript Interview Questions With Answers (2026)",
+  title: `JavaScript Interview Questions With Answers (${SEO_YEAR})`,
   description:
     "JavaScript interview questions with detailed answers and code examples. Covers closures, event loop, promises, async/await, prototypes, this keyword, type coercion and more.",
   path: "/javascript-interview-questions",

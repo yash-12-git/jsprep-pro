@@ -9,6 +9,8 @@ import { ThemeProvider } from "@/contexts/ThemeContext";
 import { TrackProvider } from "@/contexts/TrackContext";
 import Script from "next/script";
 
+const TRACK = process.env.NODE_ENV === "production";
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.domain),
   title: {
@@ -96,6 +98,10 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-capable" content="yes" />
       </head>
       <body className="antialiased">
+        {/* Analytics only in production builds, so `yarn dev` sessions don't
+            show up as localhost referrals in GA and Clarity. */}
+        {TRACK && (
+        <>
         <Script id="microsoft-clarity" strategy="afterInteractive">
           {`(function(c,l,a,r,i,t,y){
     c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};
@@ -115,6 +121,8 @@ export default function RootLayout({
         gtag('config', 'G-E8BZDJRH43');
       `}
         </Script>
+        </>
+        )}
         <TrackProvider>
           <ThemeProvider>
             <AuthProvider>

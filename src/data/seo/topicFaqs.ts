@@ -1937,7 +1937,7 @@ export const TYPESCRIPT_TOPIC_FAQS: Record<string, FAQItem[]> = {
         "reflect-metadata is a polyfill for the Reflect.metadata API that lets decorators attach and read metadata on class constructors, methods, and properties. It is required by Angular and NestJS for dependency injection — decorators use it to record the constructor parameter types so the DI container can resolve them automatically. Without reflect-metadata, the type information emitted by TypeScript's emitDecoratorMetadata compiler option has no API to read it.",
     },
     {
-      question: "Are TypeScript decorators ready for production use in 2025?",
+      question: "Are TypeScript decorators ready for production use?",
       answer:
         "Experimental decorators are production-ready in the context of Angular and NestJS, which have used them stably for years with well-established conventions. For greenfield code, the Stage 3 decorator standard is the future-proof choice and is supported in TypeScript 5.0+. Libraries are gradually migrating. Avoid experimental decorators outside established frameworks unless you accept the migration cost when the ecosystem finalizes on Stage 3.",
     },
