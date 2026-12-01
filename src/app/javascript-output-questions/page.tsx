@@ -18,6 +18,7 @@ import SEOPredictionCard from "@/components/seo/SEOPredictionCard";
 import SEOHeroCTA from "../dashboard/components/SeoHeroCta";
 import { C } from "@/styles/tokens";
 import { getQuestions } from "@/lib/cachedQueries";
+import { JS_OUTPUT_CATEGORIES } from "@/lib/outputCategories";
 import { headers } from "next/headers";
 import { getBilledPricing } from "@/lib/pricing";
 
@@ -40,17 +41,6 @@ export const metadata: Metadata = pageMeta({
 });
 
 const FREE_PREVIEW = 5;
-const CATEGORIES = [
-  "Event Loop & Promises",
-  "Closures & Scope",
-  "'this' Binding",
-  "Hoisting",
-  "Type Coercion",
-  "Array Methods",
-  "Modern JS",
-  "Generators & Iterators",
-  "Prototypes & Inheritance"
-] as const;
 
 function slugify(s: string) {
   return s
@@ -85,10 +75,17 @@ export default async function JavaScriptOutputQuestionsPage() {
     pageSize: 300,
   }).catch(() => ({ questions: [] }));
 
-  const byCategory = CATEGORIES.map((cat) => ({
-    cat,
-    questions: outputQuestions.questions.filter((q) => q.category === cat),
-  }));
+  // Known categories first, in page order; any other category still gets a
+  // section at the end, so a question is never silently left off the page.
+  const extra = [
+    ...new Set(outputQuestions.questions.map((q) => q.category)),
+  ].filter((c) => !(JS_OUTPUT_CATEGORIES as readonly string[]).includes(c));
+  const byCategory = [...JS_OUTPUT_CATEGORIES, ...extra]
+    .map((cat) => ({
+      cat,
+      questions: outputQuestions.questions.filter((q) => q.category === cat),
+    }))
+    .filter(({ questions }) => questions.length > 0);
   const orderedAll = byCategory.flatMap(({ questions }) => questions);
   const totalCount = orderedAll.length;
 

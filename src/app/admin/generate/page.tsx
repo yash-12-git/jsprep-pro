@@ -41,6 +41,7 @@ import {
 } from "lucide-react";
 import { useTrack } from "@/contexts/TrackContext";
 import { Track } from "@/lib/tracks";
+import { JS_OUTPUT_CATEGORIES } from "@/lib/outputCategories";
 import { types } from "util";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -103,20 +104,7 @@ const THEORY_CATEGORIES: Partial<Record<Track, string[]>> = {
 };
 
 const OUTPUT_CATEGORIES: Partial<Record<Track, string[]>> = {
-  javascript: [
-    "Event Loop & Promises",
-    "Closures & Scope",
-    "'this' Binding",
-    "Hoisting",
-    "Type Coercion",
-    "Type Conversion",
-    "Async/Await",
-    "Prototypes & Inheritance",
-    "Destructuring & Rest/Spread",
-    "Logical Operators",
-    "Modules & Imports",
-    "Misc Quirks",
-  ],
+  javascript: [...JS_OUTPUT_CATEGORIES],
   react: [
     "Hooks & Closures",
     "State & Immutability",

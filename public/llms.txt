@@ -23,7 +23,7 @@ AI features: Answer Evaluator, AI Tutor, Code Checker, Mock Interviewer, Study P
 - [Homepage](https://jsprep.pro): Platform overview, pricing, and feature summary
 - [Interview Sprint](https://jsprep.pro/sprint): Timed mixed-question challenge — theory + output + debug under pressure, AI-scored, shareable result card
 - [Theory Questions](https://jsprep.pro/theory): 93 core JavaScript theory questions with AI-graded written answers
-- [Output Quiz](https://jsprep.pro/output-quiz): 106 output prediction questions — predict what the console prints
+- [Output Quiz](https://jsprep.pro/output-quiz): 110 output prediction questions — predict what the console prints
 - [Debug Lab](https://jsprep.pro/debug-lab): 28 real bug-fixing challenges with AI feedback
 - [Polyfill Lab](https://jsprep.pro/polyfill-lab): 25 questions — implement Array methods, Promise utilities, and Function methods from scratch
 - [Topic Guides — JavaScript](https://jsprep.pro/topics/javascript): Index of all JavaScript concept hubs

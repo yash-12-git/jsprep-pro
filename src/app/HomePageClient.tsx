@@ -423,7 +423,7 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
               Start Your Sprint
             </Link>
             <span css={S.sprintCTASub}>
-              Free 5-question warmup, 10 with a free account
+              Free 5 question warmup, 10 with a free account
             </span>
           </div>
         </div>

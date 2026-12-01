@@ -291,7 +291,7 @@ export const proFeatures = [
   "Unlimited AI mock interviews with saved scorecards",
   "Your full study plan, rebuilt any time as you improve",
   "AI scoring, AI tutor and AI code checker on every question",
-  "15- and 20-question Interview Sprints",
+  "15 and 20 question Interview Sprints",
   "Category-by-category analytics",
 ];
 
