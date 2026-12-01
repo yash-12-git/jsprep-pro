@@ -29,35 +29,35 @@ export const metadata: Metadata = pageMeta({
 const STATIC_FAQS = [
   {
     q: "What is a closure in JavaScript?",
-    a: "A closure is a function that retains access to its outer scope even after the outer function has returned. It captures the variable binding, not the value at definition time.",
+    a: "A closure is a function together with the variables it could see where it was written. It keeps those variables alive after the outer function returns. It holds the variables themselves, not copies, so it sees later changes.",
   },
   {
     q: "What is the difference between var, let, and const?",
-    a: "var is function-scoped and hoisted as undefined. let and const are block-scoped and not accessible before declaration (TDZ). const additionally prevents reassignment.",
+    a: "var is scoped to the function and reads as undefined before its line runs. let and const are scoped to the block and throw a ReferenceError before their line (the temporal dead zone). const stops reassignment, but an object assigned to it can still be changed.",
   },
   {
     q: "What is the event loop in JavaScript?",
-    a: "The event loop processes tasks from the call stack and queues. Synchronous code runs first, then microtasks (Promise.then, queueMicrotask), then macrotasks (setTimeout, setInterval).",
+    a: "JavaScript runs one task at a time, such as a script, a timer callback or an event handler. When the task finishes, every queued microtask runs (promise callbacks, queueMicrotask), then the browser may render, then the next task starts. That's why a resolved promise's callback always runs before a setTimeout of 0.",
   },
   {
     q: "What is the difference between == and === in JavaScript?",
-    a: "== performs type coercion before comparison. === compares both value and type without coercion. null == undefined is true but null === undefined is false.",
+    a: "=== compares without converting types. == converts first, following a fixed set of rules: null == undefined is true, and \"5\" == 5 is true because the string becomes a number. Use === unless you specifically want null and undefined treated as equal.",
   },
   {
     q: "How does prototypal inheritance work in JavaScript?",
-    a: "Objects inherit properties from their prototype chain. When accessing a property, JavaScript walks up the chain until it finds the property or reaches null. Object.create() sets the prototype directly.",
+    a: "Every object has a hidden link to another object, its prototype. If a property isn't on the object, JavaScript looks it up on the prototype, then its prototype, until it reaches null. class syntax builds the same chain; Object.create() sets the link directly.",
   },
   {
     q: "What is async/await in JavaScript?",
-    a: "async/await is syntactic sugar over Promises. An async function always returns a Promise. await pauses execution inside the async function until the Promise settles, then resumes as a microtask.",
+    a: "An async function always returns a promise. await pauses only that function until the promise settles; the rest of the program keeps running. The code after an await resumes as a microtask.",
   },
   {
     q: "What is the difference between null and undefined?",
-    a: 'undefined means a variable has been declared but not assigned. null is an explicit assignment meaning "no value". typeof null returns "object", a historic JavaScript bug.',
+    a: "undefined is what JavaScript gives you when nothing was set: an unassigned variable, a missing property, a function with no return. null is a value a programmer sets to mean \"empty on purpose\". typeof null is \"object\", a bug kept for compatibility.",
   },
   {
     q: "How does hoisting work in JavaScript?",
-    a: "var declarations are moved to the top of their function scope at compile time, initialized as undefined. Function declarations are fully hoisted. let and const are hoisted but stay in the TDZ until the declaration is reached.",
+    a: "Nothing actually moves. Before running a scope, JavaScript creates its variables: var ones start as undefined, function declarations start fully defined, and let, const and class exist but can't be used until their line runs.",
   },
 ];
 
@@ -92,28 +92,28 @@ const TOPIC_SECTIONS = [
 
 const PREP_TIPS = [
   {
-    title: "Understand, don't memorize",
-    desc: "Focus on why JavaScript behaves the way it does: coercion rules, event loop mechanics, closure semantics. Interviewers can tell the difference.",
+    title: "Explain why, not just what",
+    desc: "Saying \"closures remember variables\" is a definition. Explaining that they hold the variable, not a copy, and showing the loop bug that follows, is what gets follow-up questions right.",
   },
   {
     title: "Predict output before running",
-    desc: "Use output quiz questions to train your mental model. If you can predict what code logs, you truly understand the concept.",
+    desc: "Read the snippet, write down what it logs, then check. Getting it wrong and finding out why is where the learning happens.",
   },
   {
-    title: "Debug real bugs",
-    desc: "Practice with buggy code that produces wrong output silently, not syntax errors. Real interview bugs are always logical, not typos.",
+    title: "Practise bugs that don't crash",
+    desc: "The hard interview bugs run without errors and give the wrong result: a stale closure, a missing await, a mutated argument. The debug lab is built from those.",
   },
   {
-    title: "Master the big 8 concepts",
-    desc: "Closures, this binding, event loop, prototypes, async/await, type coercion, hoisting, and ES6+ features cover 90% of JavaScript interviews.",
+    title: "Cover the core topics first",
+    desc: "Closures, this, the event loop, promises and async/await, prototypes, type coercion and hoisting come up again and again. Get those solid before going wide.",
   },
   {
     title: "Formats vary by company",
     desc: "Rounds and emphasis differ between companies. Ask your recruiter what to expect, and look for recent interview reports from candidates at that company.",
   },
   {
-    title: "Practice under time pressure",
-    desc: "Use the Sprint feature: 10 questions in 15 minutes. Interview pressure is real and you can train for it.",
+    title: "Practise against the clock",
+    desc: "Knowing an answer and saying it clearly with a timer running are different skills. A sprint gives you 5, 10 or more questions at interview pace.",
   },
 ];
 
@@ -143,9 +143,9 @@ export default async function JSInterviewQuestionsPage() {
           title="JavaScript Interview Questions"
           lede={
             <>
-              Comprehensive JavaScript interview prep covering closures, event
-              loop, promises, async/await, prototypes, <code>this</code> keyword,
-              type coercion and more.
+              Questions on closures, the event loop, promises,{" "}
+              <code>this</code>, prototypes and coercion, with answers you can
+              explain out loud. Many come with code to predict or a bug to fix.
             </>
           }
           actions={

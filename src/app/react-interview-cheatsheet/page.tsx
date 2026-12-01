@@ -8,7 +8,7 @@ import DownloadPDFButton from "../javascript-interview-cheatsheet/DownloadPdfBut
 export const metadata: Metadata = pageMeta({
   title: `React Interview Cheat Sheet ${SEO_YEAR} (Printable PDF)`,
   description:
-    "The ultimate React interview cheat sheet. Covers hooks, state management, lifecycle methods, context, and more. Free printable PDF.",
+    "React interview cheat sheet: rendering, keys, hooks, memoization, context, concurrent rendering and React 19, with the common traps. Free PDF.",
   path: "/react-interview-cheatsheet",
   keywords: [
     "react cheat sheet",
@@ -31,16 +31,16 @@ const SECTIONS = [
     bg: C.accentSubtle,
     border: C.border,
     points: [
-      "Rendering = calling component functions to produce JSX (Virtual DOM).",
-      "Reconciliation = diffing old vs new Virtual DOM to find minimal changes.",
-      "React uses O(n) heuristic diffing (same type → update, different → replace).",
-      "Re-render ≠ DOM update. DOM updates happen only if diff detects changes.",
+      "Rendering means React calls your component function to get its JSX. It doesn't touch the DOM.",
+      "Reconciliation compares that output with the previous render to work out what changed.",
+      "Same element type in the same position: React keeps the DOM node and updates its props. Different type: it unmounts the old subtree and mounts a new one, losing its state.",
+      "A re-render that produces the same output changes nothing in the DOM.",
     ],
-    code: `function App() {
-  const [count, setCount] = React.useState(0);
-  return <h1>{count}</h1>;
-}
-// setCount triggers re-render → diff → minimal DOM update`,
+    code: `function Counter() {
+  const [count, setCount] = useState(0);
+  // Each click re-runs Counter. Only the text node changes.
+  return <button onClick={() => setCount(count + 1)}>{count}</button>;
+}`,
   },
   {
     title: "Virtual DOM",
@@ -48,15 +48,12 @@ const SECTIONS = [
     bg: C.greenSubtle,
     border: C.greenBorder,
     points: [
-      "Virtual DOM is a lightweight JS representation of real DOM.",
-      "React compares previous and next Virtual DOM trees.",
-      "Avoids expensive direct DOM manipulation.",
-      "Core idea: compute changes in JS, then apply minimal DOM updates.",
+      "The \"virtual DOM\" is the tree of plain objects your components return, which React compares between renders.",
+      "It isn't faster than careful hand-written DOM code. What it buys you is writing UI as a function of state and letting React work out the updates.",
+      "Interview trap: \"the virtual DOM makes React fast\". A better answer: it makes declarative UI practical, and batching keeps the DOM work small.",
     ],
-    code: `const vdom = {
-  type: "h1",
-  props: { children: "Hello" }
-};`,
+    code: `// What <h1 className="title">Hi</h1> becomes:
+{ type: "h1", props: { className: "title", children: "Hi" } }`,
   },
   {
     title: "Fiber Architecture",
@@ -64,13 +61,12 @@ const SECTIONS = [
     bg: C.amberSubtle,
     border: C.amberBorder,
     points: [
-      "Fiber is React’s reconciliation engine (React 16+).",
-      "Breaks rendering into small units of work.",
-      "Enables pause, resume, and prioritization.",
-      "Foundation for concurrent rendering and smooth UI.",
+      "Fiber is the reconciler React has used since version 16. Each component instance is a fiber node holding its state, hooks and effects.",
+      "Render work is split into units, so React can pause, resume or throw away a render in progress.",
+      "That ability is what concurrent rendering, transitions and Suspense are built on.",
     ],
-    code: `// Conceptual:
-// work → pause → resume → commit`,
+    code: `// Each fiber points to its child, sibling and parent,
+// so React can walk the tree, stop, and pick up where it left off.`,
   },
   {
     title: "Render vs Commit Phase",
@@ -78,13 +74,14 @@ const SECTIONS = [
     bg: C.redSubtle,
     border: C.redBorder,
     points: [
-      "Render phase: builds new tree, runs diffing (can be interrupted).",
-      "Commit phase: applies changes to DOM (always synchronous).",
-      "Effects (useEffect) run after commit.",
-      "Never cause side effects during render phase.",
+      "Render phase: React calls components and diffs the result. It can be paused or run twice (Strict Mode does this in development), so it must be pure.",
+      "Commit phase: React applies the changes to the DOM in one synchronous pass.",
+      "<code>useLayoutEffect</code> runs after the DOM update but before the browser paints. <code>useEffect</code> usually runs after paint.",
+      "No side effects during render: no fetches, subscriptions or writes to outside variables.",
     ],
-    code: `useEffect(() => {
-  console.log("runs after commit");
+    code: `useLayoutEffect(() => {
+  // Measure the DOM before the user sees the frame
+  setHeight(ref.current.offsetHeight);
 }, []);`,
   },
   {
@@ -93,13 +90,16 @@ const SECTIONS = [
     bg: C.accentSubtle,
     border: C.border,
     points: [
-      "State updates trigger re-renders.",
-      "React batches multiple state updates into one render.",
-      "State is async and may be stale if not handled properly.",
-      "Use functional updates when relying on previous state.",
+      "Each render sees a snapshot of state. Calling the setter doesn't change the variable you already have; it schedules a new render.",
+      "React 18 batches every update in the same tick, including those in timeouts and promises, into one render.",
+      "Use the function form when the next value depends on the previous one.",
+      "A component re-renders when its state changes, when its parent re-renders, or when a context it reads changes.",
     ],
-    code: `setCount(c => c + 1); // safe
-setCount(count + 1); // may be stale`,
+    code: `setCount(count + 1);
+setCount(count + 1); // still +1: both read the same snapshot
+
+setCount(c => c + 1);
+setCount(c => c + 1); // +2: each gets the latest value`,
   },
   {
     title: "useEffect",
@@ -107,14 +107,14 @@ setCount(count + 1); // may be stale`,
     bg: C.greenSubtle,
     border: C.greenBorder,
     points: [
-      "Runs after render commit (side effects only).",
-      "Dependency array controls execution.",
-      "Cleanup function runs before next effect or unmount.",
-      "Common bugs: missing deps, infinite loops.",
+      "For syncing with something outside React: subscriptions, timers, network requests, manual DOM work.",
+      "Runs after the render is committed. The dependency array says when to run it again.",
+      "The cleanup runs before the next run of the effect and on unmount.",
+      "Common bugs: missing dependencies (stale values), setting state that's also a dependency (infinite loop), and effects used for derived data that could just be computed during render.",
     ],
     code: `useEffect(() => {
-  const id = setInterval(() => {}, 1000);
-  return () => clearInterval(id);
+  const id = setInterval(tick, 1000);
+  return () => clearInterval(id); // runs on unmount
 }, []);`,
   },
   {
@@ -123,13 +123,13 @@ setCount(count + 1); // may be stale`,
     bg: C.amberSubtle,
     border: C.amberBorder,
     points: [
-      "useMemo memoizes values (expensive computations).",
-      "useCallback memoizes functions (stable references).",
-      "Helps prevent unnecessary re-renders.",
-      "Overuse can harm readability without real benefit.",
+      "<code>useMemo</code> caches a computed value. <code>useCallback</code> caches a function, so it keeps the same identity between renders.",
+      "On their own they don't prevent re-renders. They help when the value is passed to a <code>React.memo</code> child or used as an effect dependency.",
+      "They cost memory and comparisons, so use them for measured problems, not by default.",
+      "The React Compiler (React 19 era) adds this memoization automatically in projects that enable it.",
     ],
-    code: `const value = useMemo(() => compute(a), [a]);
-const fn = useCallback(() => doSomething(a), [a]);`,
+    code: `const sorted = useMemo(() => sortRows(rows), [rows]);
+const onSelect = useCallback(id => setSelected(id), []);`,
   },
   {
     title: "React.memo",
@@ -137,13 +137,12 @@ const fn = useCallback(() => doSomething(a), [a]);`,
     bg: C.redSubtle,
     border: C.redBorder,
     points: [
-      "Prevents re-render if props are shallowly equal.",
-      "Useful for pure functional components.",
-      "Works well with useCallback/useMemo.",
-      "Not useful if props always change.",
+      "Skips re-rendering a component when its props are shallowly equal to last time.",
+      "Inline objects, arrays and functions are new on every render, so they defeat it unless memoized.",
+      "It doesn't stop re-renders caused by the component's own state or a context it reads.",
     ],
-    code: `const Child = React.memo(({ value }) => {
-  return <div>{value}</div>;
+    code: `const Row = React.memo(function Row({ item, onSelect }) {
+  return <li onClick={() => onSelect(item.id)}>{item.name}</li>;
 });`,
   },
   {
@@ -152,14 +151,15 @@ const fn = useCallback(() => doSomething(a), [a]);`,
     bg: C.accentSubtle,
     border: C.border,
     points: [
-      "Keys uniquely identify list items during reconciliation.",
-      "Stable keys prevent unnecessary re-renders.",
-      "Never use index as key for dynamic lists.",
-      "Bad keys can cause UI bugs and state mismatch.",
+      "A key tells React which item is which between renders, so it can keep the right state with the right item.",
+      "Keys don't stop re-renders. They decide whether React updates an existing component or replaces it.",
+      "Index as key breaks when items are inserted, removed or reordered: input text and other state stay at the old position.",
+      "Changing a component's key on purpose resets its state.",
     ],
-    code: `{items.map(item => (
-  <Row key={item.id} />
-))}`,
+    code: `{todos.map(todo => <TodoItem key={todo.id} todo={todo} />)}
+
+// Reset a form when the user changes
+<ProfileForm key={userId} />`,
   },
   {
     title: "Controlled vs Uncontrolled",
@@ -167,16 +167,16 @@ const fn = useCallback(() => doSomething(a), [a]);`,
     bg: C.greenSubtle,
     border: C.greenBorder,
     points: [
-      "Controlled: form state managed by React.",
-      "Uncontrolled: form state managed by DOM (refs).",
-      "Controlled gives better validation and control.",
-      "Uncontrolled useful for simple or performance-heavy forms.",
+      "Controlled: React state holds the value and every keystroke goes through <code>onChange</code>. Easy to validate or transform as the user types.",
+      "Uncontrolled: the DOM holds the value and you read it when needed, through a ref or <code>FormData</code>.",
+      "Passing <code>value</code> without <code>onChange</code> makes a read-only input, and React warns about it.",
+      "React 19 form Actions read <code>FormData</code>, which makes uncontrolled forms common again.",
     ],
     code: `// Controlled
-<input value={val} onChange={e => setVal(e.target.value)} />
+<input value={name} onChange={e => setName(e.target.value)} />
 
 // Uncontrolled
-<input ref={ref} />`,
+<input name="email" defaultValue="" ref={emailRef} />`,
   },
   {
     title: "Context API",
@@ -184,13 +184,13 @@ const fn = useCallback(() => doSomething(a), [a]);`,
     bg: C.amberSubtle,
     border: C.amberBorder,
     points: [
-      "Used to share state globally without prop drilling.",
-      "Triggers re-render for all consumers on change.",
-      "Can cause performance issues if overused.",
-      "Optimize using multiple contexts or selectors.",
+      "Passes a value down the tree without threading props through every level.",
+      "Every component that reads the context re-renders when its value changes. There's no built-in way to subscribe to part of it.",
+      "Creating the value object inline gives it a new identity on every render, so all readers re-render. Memoize it.",
+      "Split fast-changing values (form input, mouse position) from slow ones (theme, user) into separate contexts.",
     ],
-    code: `const ThemeContext = React.createContext();
-const value = useContext(ThemeContext);`,
+    code: `const value = useMemo(() => ({ user, logout }), [user]);
+return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;`,
   },
   {
     title: "Concurrent Rendering (React 18)",
@@ -198,14 +198,31 @@ const value = useContext(ThemeContext);`,
     bg: C.redSubtle,
     border: C.redBorder,
     points: [
-      "Allows interruptible and prioritized rendering.",
-      "Improves UI responsiveness.",
-      "startTransition marks low-priority updates.",
-      "Does not mean multi-threading — still single-threaded JS.",
+      "React can start a render, pause it for something more urgent, and come back to it. It's still one JavaScript thread.",
+      "<code>startTransition</code> marks an update as non-urgent, so typing stays responsive while a slow list re-renders.",
+      "<code>useDeferredValue</code> does the same for a value you receive rather than set.",
+      "It's opt-in, through these APIs. There's no separate \"Concurrent Mode\" any more.",
     ],
-    code: `startTransition(() => {
-  setSearchQuery(input);
-});`,
+    code: `const [isPending, startTransition] = useTransition();
+startTransition(() => setFilter(input));`,
+  },
+  {
+    title: "New in React 19",
+    color: C.accent,
+    bg: C.accentSubtle,
+    border: C.border,
+    points: [
+      "Actions: pass an async function to a form's <code>action</code>. React tracks the pending state and errors for you.",
+      "<code>useActionState</code> and <code>useFormStatus</code> give you the result and pending state of an Action.",
+      "<code>useOptimistic</code> shows the expected result straight away and rolls back if the request fails.",
+      "<code>use()</code> reads a promise or a context, and unlike other hooks it can be called inside conditions.",
+      "<code>ref</code> is now a normal prop for function components, so <code>forwardRef</code> is no longer needed.",
+    ],
+    code: `const [error, submit, isPending] = useActionState(
+  async (prev, formData) => saveName(formData.get("name")),
+  null,
+);
+<form action={submit}>…</form>`,
   },
 ];
 
@@ -242,7 +259,7 @@ export default function CheatsheetPage() {
               Cheat Sheet
             </>
           }
-          lede="A complete quick-reference for every React concept you need to know before your frontend interview. Printable, bookmarkable, shareable."
+          lede="The React ideas interviews keep coming back to, each with the common wrong answer pointed out. Read it the night before, or download the PDF."
           actions={
             <>
               <DownloadPDFButton href="/react-interview-cheatsheet.pdf" />
