@@ -101,7 +101,7 @@ const PREP_TIPS = [
   },
   {
     title: "Debug type errors",
-    desc: "Practice with code that has type errors, constraint violations, incompatible assignments, missing properties. Real interview questions are always logical, not syntax mistakes.",
+    desc: "Practice with code that has type errors, constraint violations, incompatible assignments, missing properties. Interview debugging exercises often focus on logic, edge cases and incorrect assumptions—not just syntax.",
   },
   {
     title: "Master the fundamentals first",

@@ -107,11 +107,11 @@ const PREP_TIPS = [
   },
   {
     title: "Debug real bugs",
-    desc: "Practice with buggy code that produces wrong output silently, not syntax errors. Real interview bugs are always logical, not typos.",
+    desc: "Practice with buggy code that produces wrong output silently, not syntax errors. Interview debugging exercises often focus on logic, state, edge cases and incorrect assumptions—not just syntax.",
   },
   {
     title: "Master the core concepts",
-    desc: "Async & Effects, Component Logic, Event Loop & Batching, async/await and features cover 90% of React interviews.",
+    desc: "Effects and async code, component logic, rendering and state batching come up frequently across React interviews, though the depth and mix vary by role and company.",
   },
   {
     title: "Practice under time pressure",

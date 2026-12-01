@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { pageMeta, SEO_YEAR } from "@/lib/seo/seo";
-import QuestionList from "./QuestionList";
+import QuestionList, { countFloor, getInterviewQuestions } from "./QuestionList";
 import {
   DocClose,
   DocHero,
@@ -15,14 +15,17 @@ import {
 
 // ─── Static metadata ──────────────────────────────────────────────────────────
 
-export const metadata: Metadata = pageMeta({
+export async function generateMetadata(): Promise<Metadata> {
   // Bing showed this page 560 times for 13 clicks with a generic snippet; the
-  // count and the practice formats are what set it apart in results.
-  title: `200+ JavaScript Interview Questions With Answers (${SEO_YEAR})`,
-  description:
-    "200+ JavaScript interview questions with answers on closures, the event loop, promises, this and prototypes, plus output puzzles and debug tasks. Free.",
-  path: "/javascript-interview-questions",
-});
+  // count and the practice formats are what set it apart in results. The count
+  // comes from the same query as the list, so title and stats agree.
+  const count = countFloor((await getInterviewQuestions("javascript")).length);
+  return pageMeta({
+    title: `${count} JavaScript Interview Questions With Answers (${SEO_YEAR})`,
+    description: `${count} JavaScript interview questions with answers on closures, the event loop, promises, this and prototypes, plus output puzzles and debug tasks. Free.`,
+    path: "/javascript-interview-questions",
+  });
+}
 
 // ─── FAQ schema (static, does not need Firestore) ────────────────────────────
 
@@ -165,7 +168,7 @@ export default async function JSInterviewQuestionsPage() {
 
         {/* ── Live question list (client component, loads from Firestore) ── */}
         <Suspense fallback={<p className="doc-line">Loading questions…</p>}>
-          <QuestionList />
+          <QuestionList forcedTrack="javascript" />
         </Suspense>
 
         {/* ── Static topic overview (always visible, good for SEO + fallback) ── */}

@@ -105,8 +105,8 @@ Each hub contains: mental model analogy, deep code walkthrough, common misconcep
 
 - [JavaScript Tricky Questions](https://jsprep.pro/javascript-tricky-questions): Coercion, equality quirks, typeof null, NaN !== NaN — the "wat?" moments
 - [JavaScript Output Questions](https://jsprep.pro/javascript-output-questions): Predict console.log output — hoisting, closures, async ordering
-- [JavaScript Interview Questions](https://jsprep.pro/javascript-interview-questions): 250+ questions with answers
-- [React Interview Questions](https://jsprep.pro/react-interview-questions): 150+ React interview questions with answers
+- [JavaScript Interview Questions](https://jsprep.pro/javascript-interview-questions): 230+ questions with answers
+- [React Interview Questions](https://jsprep.pro/react-interview-questions): 130+ React interview questions with answers
 - [TypeScript Interview Questions](https://jsprep.pro/typescript-interview-questions): 50+ TypeScript questions with answers
 - [System Design Interview Questions](https://jsprep.pro/system-design-interview-questions): 50+ frontend system design questions with answers
 

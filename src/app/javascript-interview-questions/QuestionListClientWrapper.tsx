@@ -40,11 +40,11 @@ export default function QuestionListClientWrapper({
       {/* Live stats */}
       <div className="doc-figures doc-figures--3">
         {[
-          { label: "Questions", value: `${questions.length}+` },
+          { label: "Questions", value: `${questions.length}` },
           { label: "Categories", value: `${categories.length}` },
           {
             label: "With Code",
-            value: `${questions.filter((q) => q.type === "output" || q.type === "debug").length}+`,
+            value: `${questions.filter((q) => q.type === "output" || q.type === "debug").length}`,
           },
         ].map((s) => (
           <div key={s.label}>

@@ -182,12 +182,12 @@ export const TOPIC_FAQS: Record<string, FAQItem[]> = {
     {
       question: "How does the JavaScript event loop work?",
       answer:
-        "The event loop continuously monitors the call stack and task queues. After each synchronous task completes and the call stack empties, it first drains the entire microtask queue (Promise callbacks, queueMicrotask), then picks one macrotask (setTimeout, setInterval, I/O callback) and executes it. This cycle repeats indefinitely, enabling async behavior on a single thread.",
+        "The event loop decides which queued callback runs next on the main thread. It runs one task, such as the script, a timer callback or an event handler. When the call stack empties, it runs every queued microtask (promise callbacks, code after await, queueMicrotask), including ones added along the way. A browser may then render, and the loop moves on to the next task. This is a simplified model, but it predicts output order.",
     },
     {
       question: "What is the difference between microtasks and macrotasks?",
       answer:
-        "Microtasks are high-priority callbacks scheduled by Promises (.then, .catch, .finally), queueMicrotask(), and MutationObserver. Macrotasks are lower-priority callbacks from setTimeout, setInterval, I/O events, and user interaction events. After every task, the entire microtask queue is drained before any single macrotask runs.",
+        "Microtasks are high-priority callbacks scheduled by Promises (.then, .catch, .finally), queueMicrotask(), and MutationObserver. Macrotasks are lower-priority callbacks from setTimeout, setInterval, I/O events, and user interaction events. After every task, the entire microtask queue is drained before the next macrotask runs.",
     },
     {
       question: "Why does a Promise callback run before a setTimeout with 0ms?",
@@ -197,7 +197,7 @@ export const TOPIC_FAQS: Record<string, FAQItem[]> = {
     {
       question: "What happens when the call stack is blocked in JavaScript?",
       answer:
-        "If synchronous JavaScript runs for too long, it blocks the call stack and the event loop cannot process any microtasks, macrotasks, or rendering. In a browser this freezes the UI — no clicks, no animations, no repaints. The fix is to break long tasks into chunks using setTimeout(fn, 0) or scheduler.yield(), or to move heavy computation to a Web Worker.",
+        "If synchronous JavaScript runs for too long, it blocks the call stack and the event loop cannot process any microtasks, macrotasks, or rendering. In a browser the page stops responding: no clicks, no animations, no repaints. The fix is to break long tasks into chunks using setTimeout(fn, 0) or scheduler.yield(), or to move heavy computation to a Web Worker.",
     },
     {
       question:
