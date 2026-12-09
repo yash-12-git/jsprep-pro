@@ -118,7 +118,9 @@ export default function RootLayout({
         window.dataLayer = window.dataLayer || [];
         function gtag(){dataLayer.push(arguments);}
         gtag('js', new Date());
-        gtag('config', 'G-E8BZDJRH43');
+        // A production build run locally (yarn start) would still report
+        // as localhost, so only the live site sends data.
+        if (location.hostname === 'jsprep.pro') gtag('config', 'G-E8BZDJRH43');
       `}
         </Script>
         </>

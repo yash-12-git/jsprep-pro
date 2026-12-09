@@ -21,11 +21,20 @@ import { claimInviteCode, rememberInviteCode } from "@/lib/rewardsClient";
 import { getUserProgressAndStreak, UserProgress } from "@/lib/userProgress";
 import { promoProEnd, type PromoFields } from "@/lib/promoPro";
 
+export type SignInError = "popup-blocked" | "network" | "other";
+
+// The user closed the popup or clicked twice: nothing went wrong.
+const CLOSED_BY_USER = new Set([
+  "auth/popup-closed-by-user",
+  "auth/cancelled-popup-request",
+  "auth/user-cancelled",
+]);
+
 interface AuthContextType {
   user: User | null;
   progress: UserProgress | null;
   loading: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: () => Promise<SignInError | null>;
   logout: () => Promise<void>;
   refreshProgress: () => Promise<void>;
 }
@@ -97,11 +106,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return unsub;
   }, []);
 
-  async function signInWithGoogle() {
-    const result = await signInWithPopup(auth, googleProvider);
-    const isNew = getAdditionalUserInfo(result)?.isNewUser ?? false;
-    track(isNew ? "sign_up" : "login", { method: "google" });
-    if (isNew) claimInviteCode();
+  async function signInWithGoogle(): Promise<SignInError | null> {
+    try {
+      const result = await signInWithPopup(auth, googleProvider);
+      const isNew = getAdditionalUserInfo(result)?.isNewUser ?? false;
+      track(isNew ? "sign_up" : "login", { method: "google" });
+      if (isNew) claimInviteCode();
+      return null;
+    } catch (err) {
+      // Every failure used to vanish into the console, so a blocked popup
+      // looked like a dead button. Report it and let the page say why.
+      const code = (err as { code?: string })?.code ?? "unknown";
+      if (CLOSED_BY_USER.has(code)) return null;
+      track("sign_in_failed", { method: "google", code });
+      return code === "auth/popup-blocked"
+        ? "popup-blocked"
+        : code === "auth/network-request-failed"
+          ? "network"
+          : "other";
+    }
   }
 
   async function logout() {

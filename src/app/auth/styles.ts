@@ -80,6 +80,64 @@ export const googleBtn = css`
   cursor: pointer;
   transition: background-color var(--dur-short) var(--ease-out);
   &:hover { background: ${C.bgHover}; }
+  &:disabled { cursor: progress; opacity: 0.7; }
+`
+export const errorNote = css`
+  margin: 0.75rem 0 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: ${RADIUS.lg};
+  border: 1px solid ${C.dangerBorder};
+  background: ${C.dangerDim};
+  color: ${C.text};
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  text-align: left;
+`
+export const warnNote = css`
+  display: flex;
+  gap: 0.625rem;
+  align-items: flex-start;
+  text-align: left;
+  padding: 0.75rem 0.875rem;
+  border-radius: ${RADIUS.lg};
+  border: 1px solid ${C.warningBorder};
+  background: ${C.warningDim};
+  color: ${C.warning};
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  svg {
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+  }
+  p {
+    margin: 0;
+    color: ${C.text};
+  }
+`
+export const hint = css`
+  margin-top: 0.375rem !important;
+  color: ${C.muted} !important;
+`
+export const noteActions = css`
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+`
+export const noteBtn = css`
+  display: inline-flex;
+  align-items: center;
+  padding: 0.5rem 0.875rem;
+  border-radius: ${RADIUS.lg};
+  border: 1px solid ${C.borderStrong};
+  background: ${C.bgSubtle};
+  color: ${C.text};
+  font-weight: 500;
+  font-size: 0.8125rem;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color var(--dur-short) var(--ease-out);
+  &:hover { background: ${C.bgHover}; }
 `
 
 export const legal = css`

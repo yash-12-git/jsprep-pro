@@ -1,24 +1,79 @@
 /** @jsxImportSource @emotion/react */
 'use client'
-import { useAuth } from '@/hooks/useAuth'
+import { useAuth, type SignInError } from '@/hooks/useAuth'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { Chrome, Gift } from 'lucide-react'
+import { Chrome, Gift, TriangleAlert } from 'lucide-react'
 import { hasPendingInvite } from '@/lib/rewardsClient'
+import { track } from '@/lib/analytics'
 import Link from 'next/link'
 import * as S from './styles'
+
+// Google refuses to sign in inside apps' built-in browsers ("disallowed_useragent"),
+// so visitors arriving from a LinkedIn or Instagram post could never get past here.
+const IN_APP: [RegExp, string][] = [
+  [/LinkedInApp/i, 'LinkedIn'],
+  [/Instagram/i, 'Instagram'],
+  [/FBAN|FBAV|FB_IAB/i, 'Facebook'],
+  [/MicroMessenger/i, 'WeChat'],
+  [/Snapchat/i, 'Snapchat'],
+  [/\bLine\//i, 'LINE'],
+  [/; wv\)/i, 'this app'],
+]
+
+function inAppBrowser(ua: string): string | null {
+  return IN_APP.find(([re]) => re.test(ua))?.[1] ?? null
+}
+
+const ERRORS: Record<SignInError, string> = {
+  'popup-blocked':
+    'Your browser blocked the Google sign-in window. Allow pop-ups for jsprep.pro, then try again.',
+  network: 'Couldn’t reach Google. Check your connection and try again.',
+  other: 'Sign-in didn’t work. Try again, or open jsprep.pro in Chrome or Safari.',
+}
 
 export default function AuthPage() {
   const { user, loading, signInWithGoogle } = useAuth()
   const router = useRouter()
   const [invited, setInvited] = useState(false)
+  const [inApp, setInApp] = useState<{ app: string; android: boolean } | null>(null)
+  const [error, setError] = useState<SignInError | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [copied, setCopied] = useState(false)
+
   useEffect(() => setInvited(hasPendingInvite()), [])
+  useEffect(() => {
+    const app = inAppBrowser(navigator.userAgent)
+    if (!app) return
+    setInApp({ app, android: /Android/i.test(navigator.userAgent) })
+    track('in_app_browser_seen', { app })
+  }, [])
   useEffect(() => {
     if (loading || !user) return
     // Only follow same-site paths, so this can't redirect to another website.
     const next = new URLSearchParams(window.location.search).get('next')
     router.push(next && /^\/(?!\/)/.test(next) ? next : '/dashboard')
   }, [user, loading, router])
+
+  async function onGoogle() {
+    setError(null)
+    setBusy(true)
+    setError(await signInWithGoogle())
+    setBusy(false)
+  }
+
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href)
+      setCopied(true)
+    } catch {
+      // Clipboard can be blocked in in-app browsers; the address is still in the note.
+    }
+  }
+
+  const here = typeof window === 'undefined' ? '' : window.location.href
+  // Android can hand the page to Chrome directly; iOS apps offer no such link.
+  const chromeIntent = here.replace(/^https:\/\//, 'intent://') + '#Intent;scheme=https;package=com.android.chrome;end'
 
   return (
     <main css={S.page}>
@@ -38,9 +93,36 @@ export default function AuthPage() {
               </p>
             </div>
           )}
-          <button css={S.googleBtn} onClick={signInWithGoogle}>
-            <Chrome size={18} /> Continue with Google
-          </button>
+          {inApp ? (
+            <div css={S.warnNote} role="status">
+              <TriangleAlert size={16} aria-hidden="true" />
+              <div>
+                <p>
+                  Google sign-in doesn&apos;t work inside {inApp.app}&apos;s built-in
+                  browser. Open this page in {inApp.android ? 'Chrome' : 'Safari or Chrome'} to
+                  sign in.
+                </p>
+                {!inApp.android && (
+                  <p css={S.hint}>Tap the ••• or share menu, then choose Open in browser.</p>
+                )}
+                <div css={S.noteActions}>
+                  {inApp.android && (
+                    <a css={S.noteBtn} href={chromeIntent}>Open in Chrome</a>
+                  )}
+                  <button type="button" css={S.noteBtn} onClick={copyLink}>
+                    {copied ? 'Link copied' : 'Copy link'}
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <button css={S.googleBtn} onClick={onGoogle} disabled={busy}>
+              <Chrome size={18} /> {busy ? 'Waiting for Google…' : 'Continue with Google'}
+            </button>
+          )}
+          {error && !inApp && (
+            <p css={S.errorNote} role="alert">{ERRORS[error]}</p>
+          )}
           <p css={S.legal}>By signing in, you agree to our <Link href="/terms" style={{ textDecoration: 'underline' }}>Terms of Service</Link> and <Link href="/privacy" style={{ textDecoration: 'underline' }}>Privacy Policy</Link>.</p>
         </div>
       </div>

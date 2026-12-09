@@ -10,6 +10,8 @@ type Params = Record<string, string | number | boolean | undefined>;
 export type FunnelEvent =
   | "sign_up"
   | "login"
+  | "sign_in_failed"
+  | "in_app_browser_seen"
   | "practice_answered"
   | "ai_evaluation_shown"
   | "sprint_started"
