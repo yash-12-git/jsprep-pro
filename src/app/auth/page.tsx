@@ -39,7 +39,8 @@ export default function AuthPage() {
   const [inApp, setInApp] = useState<{ app: string; android: boolean } | null>(null)
   const [error, setError] = useState<SignInError | null>(null)
   const [busy, setBusy] = useState(false)
-  const [copied, setCopied] = useState(false)
+  // null until tried; false means the browser refused to copy.
+  const [copied, setCopied] = useState<boolean | null>(null)
 
   useEffect(() => setInvited(hasPendingInvite()), [])
   useEffect(() => {
@@ -63,17 +64,27 @@ export default function AuthPage() {
   }
 
   async function copyLink() {
+    const url = window.location.href
     try {
-      await navigator.clipboard.writeText(window.location.href)
+      await navigator.clipboard.writeText(url)
       setCopied(true)
+      return
     } catch {
-      // Clipboard can be blocked in in-app browsers; the address is still in the note.
+      // Some in-app browsers block the Clipboard API; fall back to the old way.
+    }
+    const field = document.createElement('textarea')
+    field.value = url
+    field.setAttribute('readonly', '')
+    field.style.position = 'fixed'
+    field.style.opacity = '0'
+    document.body.appendChild(field)
+    field.select()
+    try {
+      setCopied(document.execCommand('copy'))
+    } finally {
+      field.remove()
     }
   }
-
-  const here = typeof window === 'undefined' ? '' : window.location.href
-  // Android can hand the page to Chrome directly; iOS apps offer no such link.
-  const chromeIntent = here.replace(/^https:\/\//, 'intent://') + '#Intent;scheme=https;package=com.android.chrome;end'
 
   return (
     <main css={S.page}>
@@ -99,19 +110,27 @@ export default function AuthPage() {
               <div>
                 <p>
                   Google sign-in doesn&apos;t work inside {inApp.app}&apos;s built-in
-                  browser. Open this page in {inApp.android ? 'Chrome' : 'Safari or Chrome'} to
-                  sign in.
+                  browser. Copy the link and open it in{' '}
+                  {inApp.android ? 'Chrome' : 'Safari or Chrome'} to sign in.
                 </p>
-                {!inApp.android && (
-                  <p css={S.hint}>Tap the ••• or share menu, then choose Open in browser.</p>
-                )}
+                {/* An intent:// "Open in Chrome" link was tried here, but LinkedIn's
+                    browser loads it as a page and shows an error, and its ⋮ menu
+                    has no "Open in browser". Copying the link is the one route
+                    that works in every in-app browser. */}
+                <p css={S.hint}>
+                  {copied === false
+                    ? 'Couldn’t copy automatically. Press and hold jsprep.pro/auth to copy it.'
+                    : copied
+                      ? `Now open ${inApp.android ? 'Chrome' : 'Safari or Chrome'}, paste it into the address bar and sign in.`
+                      : 'jsprep.pro/auth'}
+                </p>
                 <div css={S.noteActions}>
-                  {inApp.android && (
-                    <a css={S.noteBtn} href={chromeIntent}>Open in Chrome</a>
-                  )}
                   <button type="button" css={S.noteBtn} onClick={copyLink}>
                     {copied ? 'Link copied' : 'Copy link'}
                   </button>
+                  <Link css={S.noteBtn} href="/sprint">
+                    Practise without an account
+                  </Link>
                 </div>
               </div>
             </div>
