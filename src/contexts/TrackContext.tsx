@@ -19,7 +19,9 @@ import {
   useEffect,
   useState,
   useCallback,
+  useRef,
 } from "react";
+import { track as trackEvent } from "@/lib/analytics";
 
 
 export type Track = "javascript" | "react" | "typescript" | "system-design";
@@ -58,6 +60,8 @@ function writeCookie(t: Track) {
 
 export function TrackProvider({ children }: { children: React.ReactNode }) {
   const [track, setTrackState] = useState<Track>("javascript");
+  const current = useRef(track);
+  current.current = track;
 
   useEffect(() => {
     const saved = readCookie();
@@ -66,6 +70,7 @@ export function TrackProvider({ children }: { children: React.ReactNode }) {
 
   const setTrack = useCallback((t: Track) => {
     if (!TRACK_MAP[t]?.available) return;
+    if (current.current !== t) trackEvent("track_switched", { from: current.current, to: t });
     setTrackState(t);
     writeCookie(t);
   }, []);

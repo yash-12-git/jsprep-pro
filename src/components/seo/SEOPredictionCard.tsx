@@ -18,6 +18,7 @@ import Link from "next/link";
 import { CheckCircle, XCircle, EyeOff, RotateCcw, Lock } from "lucide-react";
 import { C, RADIUS } from "@/styles/tokens";
 import { useAuth } from "@/hooks/useAuth";
+import { track } from "@/lib/analytics";
 
 export interface SEOQuestion {
   id: string | number;
@@ -126,12 +127,24 @@ export default function SEOPredictionCard({
 
   const cardBg = state === "correct" ? C.greenSubtle : C.bg;
 
+  // These cards are where visitors without an account try the product, so
+  // their answers are tagged separately from practice inside the app.
+  const where = { question_type: "output", surface: "seo_page", signed_in: !!user };
+
   function check() {
-    setState(
-      normalizeOutput(prediction) === normalizeOutput(q.answer)
-        ? "correct"
-        : "wrong",
-    );
+    const correct = normalizeOutput(prediction) === normalizeOutput(q.answer);
+    track("practice_answered", { ...where, correct });
+    setState(correct ? "correct" : "wrong");
+  }
+
+  function reveal() {
+    track("answer_revealed", where);
+    setState("revealed");
+  }
+
+  function toggleOpen() {
+    if (!open) track("question_opened", { ...where, position: globalIndex + 1, locked: isLocked });
+    setOpen((o) => !o);
   }
 
   return (
@@ -151,8 +164,8 @@ export default function SEOPredictionCard({
       <div
         role="button"
         tabIndex={0}
-        onClick={() => setOpen((o) => !o)}
-        onKeyDown={(e) => e.key === "Enter" && setOpen((o) => !o)}
+        onClick={toggleOpen}
+        onKeyDown={(e) => e.key === "Enter" && toggleOpen()}
         style={{
           padding: "0.875rem 1rem",
           cursor: "pointer",
@@ -468,7 +481,7 @@ export default function SEOPredictionCard({
                   >
                     Check Answer
                   </button>
-                  <button onClick={() => setState("revealed")} style={ghostBtn}>
+                  <button onClick={reveal} style={ghostBtn}>
                     Reveal
                   </button>
                 </div>
@@ -518,7 +531,7 @@ export default function SEOPredictionCard({
                       Try Again
                     </button>
                     <button
-                      onClick={() => setState("revealed")}
+                      onClick={reveal}
                       style={ghostBtn}
                     >
                       Show Answer

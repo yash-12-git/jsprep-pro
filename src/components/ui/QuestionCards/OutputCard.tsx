@@ -192,6 +192,7 @@ export default function OutputCard({
   }
 
   function reveal() {
+    track("answer_revealed", { question_type: "output", track: q.track });
     setLocalRevealed(true);
     setLocalWrong(false);
     if (!isSolved(q.id) && !isRevealed(q.id))

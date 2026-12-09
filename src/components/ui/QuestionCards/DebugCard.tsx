@@ -221,6 +221,7 @@ export default function DebugCard({
   }
 
   function revealAnswer() {
+    track("answer_revealed", { question_type: "debug", track: q.track });
     setShowReveal(true);
     if (!persistedSolved && !isRevealed(q.id))
       recordRevealed(q.id).catch(() => {});

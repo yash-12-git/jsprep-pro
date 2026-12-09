@@ -443,6 +443,8 @@ export default function PolyfillCard({
                         `,
                     ]}
                     onClick={() => {
+                      if (!showSolution)
+                        track("answer_revealed", { question_type: "polyfill", track: q.track });
                       setShowSolution((s) => !s);
                       recordRevealed(q.id).catch(() => {});
                     }}

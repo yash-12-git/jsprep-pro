@@ -8,6 +8,7 @@ import InviteBanner from "@/components/ui/InviteBanner";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { TrackProvider } from "@/contexts/TrackContext";
 import Script from "next/script";
+import ClickTracker from "@/components/analytics/ClickTracker";
 
 const TRACK = process.env.NODE_ENV === "production";
 
@@ -125,6 +126,7 @@ export default function RootLayout({
         </Script>
         </>
         )}
+        <ClickTracker />
         <TrackProvider>
           <ThemeProvider>
             <AuthProvider>

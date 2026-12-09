@@ -16,7 +16,8 @@ import {
 } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
 import { auth, db, googleProvider } from "@/lib/firebase";
-import { track } from "@/lib/analytics";
+import { identify, track } from "@/lib/analytics";
+import { useTrack } from "@/contexts/TrackContext";
 import { claimInviteCode, rememberInviteCode } from "@/lib/rewardsClient";
 import { getUserProgressAndStreak, UserProgress } from "@/lib/userProgress";
 import { promoProEnd, type PromoFields } from "@/lib/promoPro";
@@ -105,6 +106,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     return unsub;
   }, []);
+
+  // Every event from here on carries who the visitor is.
+  const { track: activeTrack } = useTrack();
+  useEffect(() => {
+    if (loading) return;
+    identify(user?.uid ?? null, {
+      signed_in: !!user,
+      is_pro: user ? !!progress?.isPro : undefined,
+      track: activeTrack,
+    });
+  }, [loading, user, progress?.isPro, activeTrack]);
 
   async function signInWithGoogle(): Promise<SignInError | null> {
     try {
