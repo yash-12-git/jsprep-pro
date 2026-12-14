@@ -21,3 +21,6 @@ GROWTH_POSITIONING_AND_BUSINESS_STRATEGY.md
 
 # Brand kits and marketing assets, kept local
 /brand/
+
+# Firestore snapshot written by scripts/polyfill/export-polyfills.mjs
+scripts/polyfill/live-polyfills.json

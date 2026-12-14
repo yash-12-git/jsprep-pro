@@ -35,6 +35,7 @@ import { questions as theoryRaw } from "@/data/questions";
 import { outputQuestions } from "@/data/outputQuestions";
 import { debugQuestions } from "@/data/debugQuestions";
 import { polyfillQuestions } from "@/data/polyfillQuestions";
+import { jsPolyfillQuestions } from "@/data/jsPolyfillQuestions";
 import { typescriptQuestions } from "@/data/typescriptQuestions";
 import { typescriptOutputQuestions } from "@/data/typescriptOutputQuestions";
 import { typescriptDebugQuestions } from "@/data/typescriptDebugQuestions";
@@ -753,6 +754,74 @@ export default function SeedPage() {
     }
   }
 
+  // ── Sync JavaScript polyfills (update in place, by slug) ──────────────────
+  // Unlike the seeds above this never duplicates: each question in
+  // src/data/jsPolyfillQuestions.ts updates the document with the same slug,
+  // keeping its id (so users' progress), counters and createdAt. A slug with
+  // no document is created. Validate first: yarn node scripts/polyfill/validate.mjs
+
+  const [syncingPf, setSyncingPf] = useState(false);
+  const [pfLog, setPfLog] = useState<LogEntry[]>([]);
+
+  function addPfLog(type: LogEntry["type"], text: string) {
+    setPfLog((prev) => [...prev, { type, text }]);
+  }
+
+  async function handleSyncJsPolyfills() {
+    if (!user) return;
+    setSyncingPf(true);
+    setPfLog([]);
+    try {
+      addPfLog("info", `Reading ${jsPolyfillQuestions.length} polyfill slugs…`);
+      const plan: { q: (typeof jsPolyfillQuestions)[number]; id: string | null }[] = [];
+      for (const q of jsPolyfillQuestions) {
+        const snap = await getDocs(
+          query(collection(db, "questions"), where("slug", "==", q.slug)),
+        );
+        if (snap.size > 1) {
+          throw new Error(`${snap.size} documents have slug ${q.slug}; fix that first`);
+        }
+        plan.push({ q, id: snap.empty ? null : snap.docs[0].id });
+      }
+      const updates = plan.filter((p) => p.id).length;
+      const creates = plan.length - updates;
+      addPfLog("info", `${updates} to update, ${creates} to create`);
+      if (
+        !window.confirm(
+          `Write ${plan.length} JavaScript polyfill questions to the live database?\n\n` +
+            `${updates} existing documents will be updated in place, ${creates} created.`,
+        )
+      ) {
+        addPfLog("warn", "Cancelled, nothing written");
+        return;
+      }
+
+      const now = new Date().toISOString();
+      const batch = writeBatch(db);
+      for (const { q, id } of plan) {
+        if (id) {
+          batch.update(doc(db, "questions", id), { ...q, updatedAt: now });
+        } else {
+          batch.set(doc(collection(db, "questions")), {
+            ...q,
+            createdBy: user.uid,
+            viewCount: 0,
+            solveCount: 0,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      }
+      await batch.commit();
+      await clearContentCache("questions");
+      addPfLog("success", `Done: ${updates} updated, ${creates} created. Site cache cleared.`);
+    } catch (e: any) {
+      addPfLog("error", `Error: ${e.message}`);
+    } finally {
+      setSyncingPf(false);
+    }
+  }
+
   // ── Re-embed only (run after adding new questions manually) ───────────────
 
   async function handleReEmbed() {
@@ -1066,6 +1135,39 @@ Index 4:  status ASC + category ASC + order ASC`}
           feature requires embeddings on all output + debug questions.
         </li>
       </ol>
+
+      <hr css={S.divider} />
+
+      {/* ── JavaScript polyfill sync ─────────────────────────────────────── */}
+      <div css={S.sectionTitle}>Sync JavaScript polyfills (update in place)</div>
+      <p style={{ fontSize: "0.875rem", color: C.muted, marginBottom: "1.25rem", lineHeight: 1.7 }}>
+        Writes the {jsPolyfillQuestions.length} questions in{" "}
+        <code>src/data/jsPolyfillQuestions.ts</code> to their existing documents, matched by slug:
+        prompts, starter code, tests, solutions, hints, and all marked free. Ids, progress and
+        counters are kept, and nothing is duplicated. Run{" "}
+        <code>yarn node scripts/polyfill/validate.mjs</code> first.
+      </p>
+
+      <button
+        css={S.seedBtn(syncingPf)}
+        onClick={handleSyncJsPolyfills}
+        disabled={syncingPf || seeding || clearing}
+        style={{ background: syncingPf ? "color-mix(in oklab, var(--color-accent) 50%, transparent)" : "var(--color-accent)" }}
+      >
+        {syncingPf ? (
+          <><Loader2 size={16} css={{ animation: "spin 1s linear infinite" }} /> Syncing polyfills…</>
+        ) : (
+          <><FlaskConical size={16} /> Sync {jsPolyfillQuestions.length} JavaScript Polyfills</>
+        )}
+      </button>
+
+      {pfLog.length > 0 && (
+        <div css={S.log}>
+          {pfLog.map((entry, i) => (
+            <div key={i} css={S.logLine(entry.type)}>{entry.text}</div>
+          ))}
+        </div>
+      )}
 
       <hr css={S.divider} />
 

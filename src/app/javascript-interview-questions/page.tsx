@@ -206,6 +206,10 @@ export default async function JSInterviewQuestionsPage() {
                 text: "JavaScript Output Prediction Quiz",
               },
               { href: "/debug-lab", text: "JavaScript Debug Lab" },
+              {
+                href: "/javascript-polyfill-questions",
+                text: "JavaScript Polyfill Questions: practice free with tests",
+              },
             ]}
           />
         </DocSection>
