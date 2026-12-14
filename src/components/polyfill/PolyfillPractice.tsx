@@ -13,6 +13,7 @@ import dynamic from "next/dynamic";
 import { css } from "@emotion/react";
 import { CheckCircle, Lightbulb, Play, RotateCcw, XCircle } from "lucide-react";
 import { C } from "@/styles/tokens";
+import InlineCode from "./InlineCode";
 import { track } from "@/lib/analytics";
 import { useAuth } from "@/hooks/useAuth";
 import { useUserProgress } from "@/hooks/useQuestions";
@@ -218,7 +219,7 @@ export default function PolyfillPractice({
             <p key={i} css={hintLine}>
               <Lightbulb size={13} css={{ flexShrink: 0, marginTop: 3 }} />
               <span>
-                <strong>Hint {i + 1}:</strong> {h}
+                <strong>Hint {i + 1}:</strong> <InlineCode text={h} />
               </span>
             </p>
           ))}

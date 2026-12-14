@@ -231,3 +231,12 @@
 /* Mid-test (a running sprint or mock interview): only the test. See useFocusMode. */
 html[data-focus] .site-footer,
 html[data-focus] [data-focus-hide] { display: none; }
+
+/* Polyfill question pages: many short sections, so the default block spacing
+   (96px below each block plus 64px above each prose h2) leaves big gaps. */
+.polyfill-page .doc-hero { padding-bottom: var(--space-lg); }
+.polyfill-page .doc-block { padding-bottom: var(--space-xl); }
+.polyfill-page .doc-prose > h2:first-child { margin-top: 0; }
+@media (max-width: 60rem) {
+  .polyfill-page .doc-block { padding-bottom: var(--space-lg); }
+}
