@@ -165,8 +165,9 @@ export const TRACK_MODES: Record<
     },
     {
       label: "Polyfill Lab",
-      href: "/polyfill-lab",
-      desc: "Write Array.map, Promise.all and bind from scratch with test feedback.",
+      // The public practice hub: crawlable, free, no sign-in needed to run tests.
+      href: "/javascript-polyfill-questions",
+      desc: "Write Array.map, Promise.all and bind from scratch with test feedback. Free.",
       tags: ["Array methods", "Promises", "bind / call"],
     },
   ],

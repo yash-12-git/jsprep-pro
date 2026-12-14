@@ -244,6 +244,10 @@ export default async function JavaScriptOutputQuestionsPage() {
                 href: "/javascript-interview-cheatsheet",
                 text: "JavaScript Interview Cheat Sheet (Printable)",
               },
+              {
+                href: "/javascript-polyfill-questions",
+                text: "JavaScript Polyfill Questions: write map, bind, Promise.all and more",
+              },
             ]}
           />
         </DocSection>

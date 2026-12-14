@@ -50,7 +50,7 @@ const TRACK_FAQ: Record<Track, FAQItem[]> = {
     {
       question: "What is a JavaScript polyfill interview question?",
       answer:
-        "Polyfill questions ask you to implement native JavaScript methods from scratch — like Array.prototype.map, Function.prototype.bind, or Promise.all. These are common in senior frontend interviews and tested in JSPrep Pro's Polyfill Lab.",
+        "Polyfill questions ask you to implement native JavaScript methods from scratch — like Array.prototype.map, Function.prototype.bind, or Promise.all. These are common in frontend interviews. JSPrep Pro has 25 of them to practise free at jsprep.pro/javascript-polyfill-questions, with tests that run in your browser.",
     },
   ],
   react: [

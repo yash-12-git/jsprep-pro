@@ -11,6 +11,8 @@
  *   browser console, which output questions rely on.
  * - Finishes once every pending timer has fired, so delayed logs aren't lost.
  * - 3-second hard timeout stops infinite loops and very long timers.
+ * - The frame stays in the viewport (1px, transparent): hidden cross-origin
+ *   frames get their timers throttled to about once a second.
  */
 
 export interface RunResult {
@@ -46,8 +48,14 @@ export function codeUsesUnsupportedAPIs(code: string): string | null {
 export async function runCode(code: string): Promise<RunResult> {
   return new Promise((resolve) => {
     const iframe = document.createElement("iframe");
+    // Inside the viewport, 1px and transparent. Chrome throttles timers in
+    // hidden or off-screen cross-origin frames (and a sandboxed frame is
+    // cross-origin) to about one per second, which broke every test that uses
+    // setTimeout: debounce, throttle, promise timing.
     iframe.style.cssText =
-      "display:none;width:0;height:0;border:none;position:absolute;top:-9999px";
+      "position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;pointer-events:none";
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.tabIndex = -1;
     // allow-scripts only — no allow-same-origin so sandboxed code can't touch parent
     iframe.setAttribute("sandbox", "allow-scripts");
     document.body.appendChild(iframe);

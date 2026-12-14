@@ -19,7 +19,12 @@ import { css } from "@emotion/react";
 import * as Shared from "@/styles/shared";
 import * as S from "./styles";
 import { C } from "@/styles/tokens";
-import type { RunResult } from "@/lib/codeRunner";
+import {
+  runPolyfillTests,
+  runProblem,
+  type TestResult,
+  type TestRun,
+} from "@/lib/polyfillTests";
 import { track } from "@/lib/analytics";
 import { Question } from "@/types/question";
 
@@ -31,26 +36,6 @@ const CodeConsole = dynamic(
   () => import("@/components/ui/CodeEditor/CodeConsole"),
   { ssr: false },
 );
-
-interface TestResult {
-  name: string;
-  passed: boolean;
-  detail?: string;
-}
-
-function parseTestResults(output: string[]): TestResult[] {
-  return output.map((line) => {
-    const passed = line.startsWith("PASS:");
-    const name = line
-      .replace(/^(PASS|FAIL):\s*/, "")
-      .split(", ")[0]
-      .trim();
-    const detail = line.includes(", ")
-      ? line.split(", ").slice(1).join(", ")
-      : undefined;
-    return { name, passed, detail };
-  });
-}
 
 interface Props {
   q: Question;
@@ -77,7 +62,7 @@ export default function PolyfillCard({
 }: Props) {
   const [isOpen, setIsOpen] = useState(false);
   const [userCode, setUserCode] = useState(q.code || "");
-  const [runResult, setRunResult] = useState<RunResult | null>(null);
+  const [run, setRun] = useState<TestRun | null>(null);
   const [running, setRunning] = useState(false);
   const [manuallyReset, setManuallyReset] = useState(false);
 
@@ -86,8 +71,11 @@ export default function PolyfillCard({
   const [showTests, setShowTests] = useState(false);
   const [hasRun, setHasRun] = useState(false);
 
-  const allPassed = !manuallyReset && isSolved(q.id);
-  const anyFailed = hasRun && testResults.some((r) => !r.passed);
+  // Signed-out visitors have no saved progress, so the last run counts too.
+  const allPassed =
+    (!manuallyReset && isSolved(q.id)) || (hasRun && !!run?.allPassed);
+  const anyFailed = hasRun && !run?.allPassed;
+  const problem = hasRun && run ? runProblem(run) : null;
   const passCount = testResults.filter((r) => r.passed).length;
 
   const ds =
@@ -109,30 +97,24 @@ export default function PolyfillCard({
 
   const handleRunTests = useCallback(async () => {
     setRunning(true);
-    setRunResult(null);
+    setRun(null);
     setTestResults([]);
     setHasRun(false);
     try {
-      const { runCode } = await import("@/lib/codeRunner");
-      const fullCode = userCode + "\n\n" + q.testCode;
-      const result = await runCode(fullCode);
-      setRunResult(result);
+      const result = await runPolyfillTests(
+        userCode,
+        q.testCode ?? "",
+        q.testCount,
+      );
+      setRun(result);
       setHasRun(true);
-      const results = parseTestResults(result.output);
-      if (results.length > 0) setTestResults(results);
-      // A run that throws or times out can produce no output, and [].every()
-      // is true, so it needs to be ruled out explicitly.
-      const allTestsPassed =
-        !result.error &&
-        !result.timed_out &&
-        results.length > 0 &&
-        results.every((r) => r.passed);
+      setTestResults(result.results);
       track("practice_answered", {
         question_type: "polyfill",
         track: q.track,
-        correct: allTestsPassed,
+        correct: result.allPassed,
       });
-      if (allTestsPassed && !isSolved(q.id)) {
+      if (result.allPassed && !isSolved(q.id)) {
         setManuallyReset(false);
         recordSolved(q.id).catch(() => {});
       }
@@ -141,11 +123,11 @@ export default function PolyfillCard({
     } finally {
       setRunning(false);
     }
-  }, [userCode, q.id, q.testCode, q.track, isSolved, recordSolved]);
+  }, [userCode, q.id, q.testCode, q.testCount, q.track, isSolved, recordSolved]);
 
   function handleReset() {
     setUserCode(q.code ?? "");
-    setRunResult(null);
+    setRun(null);
     setTestResults([]);
     setManuallyReset(true);
     setHasRun(false);
@@ -279,6 +261,7 @@ export default function PolyfillCard({
                     background: C.bgSubtle,
                     border: `1px solid ${C.border}`,
                     borderRadius: "0.5rem",
+                    whiteSpace: "pre-line",
                   }}
                 >
                   {q.question}
@@ -398,9 +381,31 @@ export default function PolyfillCard({
                   </div>
                 )}
 
-                {/* Runtime error */}
-                {runResult?.error && (
-                  <CodeConsole result={runResult} running={false} />
+                {/* Why the run didn't finish normally (error, timeout, no results) */}
+                {problem && (
+                  <p
+                    role="alert"
+                    css={{
+                      marginTop: 10,
+                      padding: "0.5rem 0.75rem",
+                      fontSize: "0.8125rem",
+                      lineHeight: 1.5,
+                      color: C.red,
+                      background: C.redSubtle,
+                      border: `1px solid ${C.redBorder}`,
+                      borderRadius: "0.5rem",
+                    }}
+                  >
+                    {problem}
+                  </p>
+                )}
+
+                {/* The user's own console.log output */}
+                {hasRun && run && run.logs.length > 0 && (
+                  <CodeConsole
+                    result={{ output: run.logs, error: null, timed_out: false }}
+                    running={false}
+                  />
                 )}
 
                 {/* Footer toggles */}
