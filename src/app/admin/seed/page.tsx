@@ -36,6 +36,7 @@ import { outputQuestions } from "@/data/outputQuestions";
 import { debugQuestions } from "@/data/debugQuestions";
 import { polyfillQuestions } from "@/data/polyfillQuestions";
 import { jsPolyfillQuestions } from "@/data/jsPolyfillQuestions";
+import { reactPolyfillQuestions } from "@/data/reactPolyfillQuestions";
 import { typescriptQuestions } from "@/data/typescriptQuestions";
 import { typescriptOutputQuestions } from "@/data/typescriptOutputQuestions";
 import { typescriptDebugQuestions } from "@/data/typescriptDebugQuestions";
@@ -754,9 +755,10 @@ export default function SeedPage() {
     }
   }
 
-  // ── Sync JavaScript polyfills (update in place, by slug) ──────────────────
+  // ── Sync polyfills (update in place, by slug) ─────────────────────────────
   // Unlike the seeds above this never duplicates: each question in
-  // src/data/jsPolyfillQuestions.ts updates the document with the same slug,
+  // src/data/jsPolyfillQuestions.ts or reactPolyfillQuestions.ts updates the
+  // document with the same slug,
   // keeping its id (so users' progress), counters and createdAt. A slug with
   // no document is created. Validate first: yarn node scripts/polyfill/validate.mjs
 
@@ -767,14 +769,17 @@ export default function SeedPage() {
     setPfLog((prev) => [...prev, { type, text }]);
   }
 
-  async function handleSyncJsPolyfills() {
+  async function handleSyncPolyfills(track: "javascript" | "react") {
     if (!user) return;
+    const questions: Record<string, unknown>[] =
+      track === "react" ? reactPolyfillQuestions : jsPolyfillQuestions;
+    const label = track === "react" ? "React" : "JavaScript";
     setSyncingPf(true);
     setPfLog([]);
     try {
-      addPfLog("info", `Reading ${jsPolyfillQuestions.length} polyfill slugs…`);
-      const plan: { q: (typeof jsPolyfillQuestions)[number]; id: string | null }[] = [];
-      for (const q of jsPolyfillQuestions) {
+      addPfLog("info", `Reading ${questions.length} ${label} polyfill slugs…`);
+      const plan: { q: Record<string, unknown>; id: string | null }[] = [];
+      for (const q of questions) {
         const snap = await getDocs(
           query(collection(db, "questions"), where("slug", "==", q.slug)),
         );
@@ -788,7 +793,7 @@ export default function SeedPage() {
       addPfLog("info", `${updates} to update, ${creates} to create`);
       if (
         !window.confirm(
-          `Write ${plan.length} JavaScript polyfill questions to the live database?\n\n` +
+          `Write ${plan.length} ${label} polyfill questions to the live database?\n\n` +
             `${updates} existing documents will be updated in place, ${creates} created.`,
         )
       ) {
@@ -1138,28 +1143,36 @@ Index 4:  status ASC + category ASC + order ASC`}
 
       <hr css={S.divider} />
 
-      {/* ── JavaScript polyfill sync ─────────────────────────────────────── */}
-      <div css={S.sectionTitle}>Sync JavaScript polyfills (update in place)</div>
+      {/* ── Polyfill sync (JavaScript and React) ──────────────────────────── */}
+      <div css={S.sectionTitle}>Sync polyfills (update in place)</div>
       <p style={{ fontSize: "0.875rem", color: C.muted, marginBottom: "1.25rem", lineHeight: 1.7 }}>
-        Writes the {jsPolyfillQuestions.length} questions in{" "}
-        <code>src/data/jsPolyfillQuestions.ts</code> to their existing documents, matched by slug:
+        Writes the questions in <code>src/data/jsPolyfillQuestions.ts</code> (
+        {jsPolyfillQuestions.length}) or <code>src/data/reactPolyfillQuestions.ts</code> (
+        {reactPolyfillQuestions.length}) to their existing documents, matched by slug:
         prompts, starter code, tests, solutions, hints, and all marked free. Ids, progress and
         counters are kept, and nothing is duplicated. Run{" "}
         <code>yarn node scripts/polyfill/validate.mjs</code> first.
       </p>
 
-      <button
-        css={S.seedBtn(syncingPf)}
-        onClick={handleSyncJsPolyfills}
-        disabled={syncingPf || seeding || clearing}
-        style={{ background: syncingPf ? "color-mix(in oklab, var(--color-accent) 50%, transparent)" : "var(--color-accent)" }}
-      >
-        {syncingPf ? (
-          <><Loader2 size={16} css={{ animation: "spin 1s linear infinite" }} /> Syncing polyfills…</>
-        ) : (
-          <><FlaskConical size={16} /> Sync {jsPolyfillQuestions.length} JavaScript Polyfills</>
-        )}
-      </button>
+      <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+        {(["javascript", "react"] as const).map((track) => (
+          <button
+            key={track}
+            css={S.seedBtn(syncingPf)}
+            onClick={() => handleSyncPolyfills(track)}
+            disabled={syncingPf || seeding || clearing}
+            style={{ background: syncingPf ? "color-mix(in oklab, var(--color-accent) 50%, transparent)" : "var(--color-accent)" }}
+          >
+            {syncingPf ? (
+              <><Loader2 size={16} css={{ animation: "spin 1s linear infinite" }} /> Syncing polyfills…</>
+            ) : track === "react" ? (
+              <><FlaskConical size={16} /> Sync {reactPolyfillQuestions.length} React Polyfills</>
+            ) : (
+              <><FlaskConical size={16} /> Sync {jsPolyfillQuestions.length} JavaScript Polyfills</>
+            )}
+          </button>
+        ))}
+      </div>
 
       {pfLog.length > 0 && (
         <div css={S.log}>

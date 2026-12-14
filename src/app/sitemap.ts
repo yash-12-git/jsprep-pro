@@ -6,8 +6,8 @@ import {
 } from "@/lib/cachedQueries";
 
 import { catToSlug, SITE } from "@/lib/seo/seo";
-import { getPublicPolyfills } from "@/app/javascript-polyfill-questions/data";
-import { POLYFILL_HUB_PATH, polyfillPagePath } from "@/lib/polyfillPages";
+import { getPublicPolyfills } from "@/lib/publicPolyfills";
+import { POLYFILL_TRACKS, polyfillPagePath } from "@/lib/polyfillPages";
 
 // Approximate dates pages were last significantly updated.
 // Better than `now` (which makes Google think everything changed on every deploy).
@@ -19,6 +19,7 @@ const DATES = {
   blog: new Date("2026-04-01").toISOString(),
   company: new Date("2026-11-07").toISOString(),
   polyfills: new Date("2026-12-14").toISOString(),
+  reactPolyfills: new Date("2026-12-14").toISOString(),
 };
 
 function validDate(value: unknown): string | null {
@@ -32,15 +33,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // No catch: this is generated at build time, so a failed read should fail the
   // build rather than publish a sitemap with most of the site missing.
-  const [topicSlugs, blogPosts, theoryResult, polyfills] = await Promise.all([
+  const [topicSlugs, blogPosts, theoryResult, jsPolyfills, reactPolyfills] = await Promise.all([
     getTopicSlugs(),
     getPublishedBlogPosts(),
     getQuestions({
       filters: { status: "published", type: "theory" },
       pageSize: 300,
     }),
-    getPublicPolyfills(),
+    getPublicPolyfills("javascript"),
+    getPublicPolyfills("react"),
   ]);
+  const polyfills = [...jsPolyfills, ...reactPolyfills];
 
   const categories = [
     ...new Set((theoryResult.questions as any[]).map((q) => q.category)),
@@ -92,8 +95,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${SITE.domain}${POLYFILL_HUB_PATH}`,
+      url: `${SITE.domain}${POLYFILL_TRACKS.javascript.hubPath}`,
       lastModified: DATES.polyfills,
+      changeFrequency: "weekly",
+      priority: 0.9,
+    },
+    {
+      url: `${SITE.domain}${POLYFILL_TRACKS.react.hubPath}`,
+      lastModified: DATES.reactPolyfills,
       changeFrequency: "weekly",
       priority: 0.9,
     },
@@ -195,12 +204,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.85,
   }));
 
-  // JavaScript polyfill questions have their own playable pages, with the
+  // JavaScript and React polyfill questions have their own playable pages, with the
   // requirements, tests, hints and solution, so unlike /q/<slug> they aren't
   // duplicates of a category page.
   const polyfillPages: MetadataRoute.Sitemap = polyfills.map((q) => ({
     url: `${SITE.domain}${polyfillPagePath(q)}`,
-    lastModified: validDate(q.updatedAt) ?? DATES.polyfills,
+    lastModified:
+      validDate(q.updatedAt) ??
+      (q.track === "react" ? DATES.reactPolyfills : DATES.polyfills),
     changeFrequency: "monthly" as const,
     priority: 0.8,
   }));

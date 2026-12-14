@@ -1,7 +1,8 @@
 /**
  * scripts/polyfill/validate.mjs
  *
- * Checks the JavaScript polyfill questions in src/data/jsPolyfillQuestions.ts
+ * Checks the polyfill questions in src/data/jsPolyfillQuestions.ts and
+ * src/data/reactPolyfillQuestions.ts
  * the way the app runs them (lib/codeRunner.ts runs `code + "\n\n" + testCode`
  * in a fresh sandbox, waits for pending timers, and gives up after 3s):
  *
@@ -35,7 +36,7 @@ process.on("unhandledRejection", () => {});
 // ── Load the TypeScript data files ───────────────────────────────────────────
 async function loadData() {
   const dir = mkdtempSync(join(tmpdir(), "polyfill-validate-"));
-  for (const name of ["jsPolyfillHarness", "jsPolyfillQuestions"]) {
+  for (const name of ["jsPolyfillHarness", "jsPolyfillQuestions", "reactPolyfillQuestions"]) {
     const source = readFileSync(new URL(`src/data/${name}.ts`, root), "utf8");
     const { outputText } = ts.transpileModule(source, {
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
@@ -45,7 +46,9 @@ async function loadData() {
       outputText.replace(/from "\.\/jsPolyfillHarness"/, 'from "./jsPolyfillHarness.mjs"'),
     );
   }
-  return import(pathToFileURL(join(dir, "jsPolyfillQuestions.mjs")).href);
+  const js = await import(pathToFileURL(join(dir, "jsPolyfillQuestions.mjs")).href);
+  const react = await import(pathToFileURL(join(dir, "reactPolyfillQuestions.mjs")).href);
+  return { ...js, ...react };
 }
 
 // ── Runner: same semantics as src/lib/codeRunner.ts ──────────────────────────
@@ -249,7 +252,10 @@ const MUTANTS = {
 };
 
 // ── Main ─────────────────────────────────────────────────────────────────────
-const { jsPolyfillQuestions } = await loadData();
+const { jsPolyfillQuestions, reactPolyfillQuestions } = await loadData();
+const { REACT_MUTANTS } = await import("./reactMutants.mjs");
+const ALL_MUTANTS = { ...MUTANTS, ...REACT_MUTANTS };
+const allQuestions = [...jsPolyfillQuestions, ...reactPolyfillQuestions];
 const live = process.argv.includes("--live");
 let failures = 0;
 const fail = (msg) => { failures++; console.log("  ✗ " + msg); };
@@ -257,9 +263,9 @@ const fail = (msg) => { failures++; console.log("  ✗ " + msg); };
 const summarize = (r) =>
   r.error ? `error: ${r.error}` : r.timed_out ? `timed out (${r.results.length} results)` : `${r.results.filter((x) => x.passed).length}/${r.results.length} passed`;
 
-console.log(`Validating ${jsPolyfillQuestions.length} JavaScript polyfill questions\n`);
+console.log(`Validating ${jsPolyfillQuestions.length} JavaScript and ${reactPolyfillQuestions.length} React polyfill questions\n`);
 const slugs = new Set();
-for (const q of jsPolyfillQuestions) {
+for (const q of allQuestions) {
   console.log(`${q.slug}  (${q.testCount} tests)`);
   if (slugs.has(q.slug)) fail("duplicate slug");
   slugs.add(q.slug);
@@ -277,7 +283,7 @@ for (const q of jsPolyfillQuestions) {
     fail(`starter code: ${summarize(stub)} (expected every test to report, and at least one to fail)`);
   } else console.log(`  ✓ starter fails ${q.testCount - stubPasses}/${q.testCount}`);
 
-  const mutants = MUTANTS[q.slug] ?? {};
+  const mutants = ALL_MUTANTS[q.slug] ?? {};
   if (Object.keys(mutants).length === 0) fail("no known-wrong implementations to check against");
   for (const [label, code] of Object.entries(mutants)) {
     const m = await runTests(code, q.testCode);
@@ -299,9 +305,9 @@ if (live) {
   const docs = JSON.parse(readFileSync(file, "utf8"));
   console.log("\nLive Firestore documents (report only)");
   for (const d of docs) {
-    if (d.track === "javascript") {
-      const q = jsPolyfillQuestions.find((x) => x.slug === d.slug);
-      if (!q) { console.log(`  ? ${d.slug}: not in jsPolyfillQuestions.ts`); continue; }
+    if (d.track === "javascript" || d.track === "react") {
+      const q = allQuestions.find((x) => x.slug === d.slug);
+      if (!q) { console.log(`  ? ${d.slug}: not in the question data files`); continue; }
       const oldOwn = await runTests(d.solutionCode, d.testCode);
       const oldNew = await runTests(d.solutionCode, q.testCode);
       const failed = oldNew.results.filter((r) => !r.passed).map((r) => r.name);

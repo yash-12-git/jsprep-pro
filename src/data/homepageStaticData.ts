@@ -192,8 +192,9 @@ export const TRACK_MODES: Record<
     },
     {
       label: "Polyfill Lab",
-      href: "/polyfill-lab",
-      desc: "Build custom hooks and utility functions from scratch with test feedback.",
+      // The public practice hub: crawlable, free, no sign-in needed to run tests.
+      href: "/react-polyfill-questions",
+      desc: "Build useState, useEffect, a Redux store and more from scratch with test feedback. Free.",
       tags: ["Custom hooks", "useReducer", "Composition"],
     },
   ],

@@ -69,6 +69,11 @@ const TRACK_FAQ: Record<Track, FAQItem[]> = {
       answer:
         "Yes. JSPrep Pro covers React.memo, useMemo, useCallback, lazy loading, code splitting, reconciliation, and virtual DOM diffing — with AI-scored written answers so you learn to explain these concepts clearly, not just recognise them.",
     },
+    {
+      question: "Can I practise implementing React hooks from scratch?",
+      answer:
+        "Yes. JSPrep Pro has 25 free React polyfill questions at jsprep.pro/react-polyfill-questions: build useState, useEffect, useMemo, a Redux store, React.memo, createElement and a virtual DOM diff in plain JavaScript, with tests that run in your browser. No sign-up needed.",
+    },
   ],
   typescript: [
     {

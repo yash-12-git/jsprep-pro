@@ -34,6 +34,8 @@ const CodeEditor = dynamic(
 interface Props {
   id: string;
   slug: string;
+  /** For analytics: which hub the question belongs to. */
+  track: "javascript" | "react";
   starterCode: string;
   testCode: string;
   testCount?: number;
@@ -45,6 +47,7 @@ const storageKey = (slug: string) => `jsprep:polyfill-draft:${slug}`;
 export default function PolyfillPractice({
   id,
   slug,
+  track: questionTrack,
   starterCode,
   testCode,
   testCount,
@@ -62,6 +65,16 @@ export default function PolyfillPractice({
   // Until mounted, the code is plain HTML (so it is in the server-rendered
   // page); then the editor takes over.
   const [mounted, setMounted] = useState(false);
+
+  // One page view of a playable question.
+  useEffect(() => {
+    track("question_opened", {
+      question_type: "polyfill",
+      track: questionTrack,
+      slug,
+      source: "polyfill_page",
+    });
+  }, [questionTrack, slug]);
 
   // Restore a saved draft once, then save on every change.
   useEffect(() => {
@@ -88,8 +101,12 @@ export default function PolyfillPractice({
       setRun(result);
       track("practice_answered", {
         question_type: "polyfill",
-        track: "javascript",
+        track: questionTrack,
+        slug,
         correct: result.allPassed,
+        passed: result.results.filter((r) => r.passed).length,
+        total: result.results.length + result.missing,
+        had_error: !!(result.error || result.timedOut),
       });
       if (result.allPassed && user && !isSolved(id)) {
         recordSolved(id).catch(() => {});
@@ -97,7 +114,7 @@ export default function PolyfillPractice({
     } finally {
       setRunning(false);
     }
-  }, [running, code, testCode, testCount, user, id, isSolved, recordSolved]);
+  }, [running, code, testCode, testCount, user, id, isSolved, recordSolved, questionTrack, slug]);
 
   function handleReset() {
     setCode(starterCode);
@@ -229,7 +246,13 @@ export default function PolyfillPractice({
               css={actionBtn}
               onClick={() => {
                 setHintsShown((n) => n + 1);
-                track("answer_revealed", { question_type: "polyfill", kind: "hint" });
+                track("answer_revealed", {
+                  question_type: "polyfill",
+                  track: questionTrack,
+                  slug,
+                  kind: "hint",
+                  hint: hintsShown + 1,
+                });
               }}
             >
               <Lightbulb size={13} />{" "}
