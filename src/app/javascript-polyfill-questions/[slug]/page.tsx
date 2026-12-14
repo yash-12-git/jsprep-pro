@@ -13,6 +13,7 @@ import {
 } from "@/lib/polyfillPages";
 import type { Question } from "@/types/question";
 import { getPublicPolyfills } from "../data";
+import InlineCode from "@/components/polyfill/InlineCode";
 
 interface Props {
   params: Promise<{ slug: string }>;
@@ -53,11 +54,17 @@ function Requirements({ text }: { text: string }) {
         const intro = lines.filter((l) => !l.startsWith("• "));
         return (
           <div key={i}>
-            {intro.length > 0 && <p>{intro.join(" ")}</p>}
+            {intro.length > 0 && (
+              <p>
+                <InlineCode text={intro.join(" ")} />
+              </p>
+            )}
             {bullets.length > 0 && (
               <ul>
                 {bullets.map((b, j) => (
-                  <li key={j}>{b.slice(2)}</li>
+                  <li key={j}>
+                    <InlineCode text={b.slice(2)} />
+                  </li>
                 ))}
               </ul>
             )}
@@ -157,7 +164,7 @@ export default async function PolyfillQuestionPage({ params }: Props) {
         dangerouslySetInnerHTML={{ __html: learningResource }}
       />
 
-      <main className="doc doc--narrow">
+      <main className="doc doc--narrow polyfill-page">
         <DocHero
           crumbs={
             <>
@@ -217,7 +224,9 @@ export default async function PolyfillQuestionPage({ params }: Props) {
         {q.keyInsight && (
           <section className="doc-block doc-prose">
             <h2>What interviewers look for</h2>
-            <p>{q.keyInsight}</p>
+            <p>
+              <InlineCode text={q.keyInsight} />
+            </p>
           </section>
         )}
 
@@ -233,7 +242,9 @@ export default async function PolyfillQuestionPage({ params }: Props) {
               {q.explanation && q.explanation !== q.question && (
                 <>
                   <h3>How it works</h3>
-                  <p>{q.explanation}</p>
+                  <p>
+                    <InlineCode text={q.explanation} />
+                  </p>
                 </>
               )}
             </details>
