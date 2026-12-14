@@ -36,7 +36,7 @@ process.on("unhandledRejection", () => {});
 // ── Load the TypeScript data files ───────────────────────────────────────────
 async function loadData() {
   const dir = mkdtempSync(join(tmpdir(), "polyfill-validate-"));
-  for (const name of ["jsPolyfillHarness", "jsPolyfillQuestions", "reactPolyfillQuestions"]) {
+  for (const name of ["jsPolyfillHarness", "jsPolyfillQuestions", "reactPolyfillQuestions", "polyfillMistakes"]) {
     const source = readFileSync(new URL(`src/data/${name}.ts`, root), "utf8");
     const { outputText } = ts.transpileModule(source, {
       compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
@@ -48,7 +48,8 @@ async function loadData() {
   }
   const js = await import(pathToFileURL(join(dir, "jsPolyfillQuestions.mjs")).href);
   const react = await import(pathToFileURL(join(dir, "reactPolyfillQuestions.mjs")).href);
-  return { ...js, ...react };
+  const mistakes = await import(pathToFileURL(join(dir, "polyfillMistakes.mjs")).href);
+  return { ...js, ...react, ...mistakes };
 }
 
 // ── Runner: same semantics as src/lib/codeRunner.ts ──────────────────────────
@@ -252,7 +253,7 @@ const MUTANTS = {
 };
 
 // ── Main ─────────────────────────────────────────────────────────────────────
-const { jsPolyfillQuestions, reactPolyfillQuestions } = await loadData();
+const { jsPolyfillQuestions, reactPolyfillQuestions, polyfillMistakes } = await loadData();
 const { REACT_MUTANTS } = await import("./reactMutants.mjs");
 const ALL_MUTANTS = { ...MUTANTS, ...REACT_MUTANTS };
 const allQuestions = [...jsPolyfillQuestions, ...reactPolyfillQuestions];
@@ -285,13 +286,27 @@ for (const q of allQuestions) {
 
   const mutants = ALL_MUTANTS[q.slug] ?? {};
   if (Object.keys(mutants).length === 0) fail("no known-wrong implementations to check against");
+  // The page's "Common wrong answers" section: one entry per wrong
+  // implementation, each naming a test that implementation really fails.
+  const mistakes = polyfillMistakes[q.slug] ?? [];
+  const testNames = new Set(sol.results.map((r) => r.name));
+  for (const mk of mistakes) {
+    if (!(mk.mutant in mutants)) fail(`mistake "${mk.title}" refers to unknown wrong implementation "${mk.mutant}"`);
+    if (!testNames.has(mk.test)) fail(`mistake "${mk.title}" names a test that doesn't exist: "${mk.test}"`);
+  }
   for (const [label, code] of Object.entries(mutants)) {
     const m = await runTests(code, q.testCode);
-    const caught = m.error || m.timed_out || m.results.some((r) => !r.passed);
+    const failed = new Set(m.results.filter((r) => !r.passed).map((r) => r.name));
+    const caught = m.error || m.timed_out || failed.size > 0;
     if (!caught) fail(`wrong implementation "${label}" passes every test`);
     else {
       const first = m.results.find((r) => !r.passed);
       console.log(`  ✓ catches "${label}"${first ? ` (${first.name})` : ` (${summarize(m)})`}`);
+    }
+    const documented = mistakes.filter((mk) => mk.mutant === label);
+    if (documented.length === 0) fail(`wrong implementation "${label}" has no entry in src/data/polyfillMistakes.ts`);
+    for (const mk of documented) {
+      if (!failed.has(mk.test)) fail(`mistake "${mk.title}" says "${mk.test}" catches it, but that test passes`);
     }
   }
 }

@@ -23,6 +23,7 @@ import {
   type PolyfillTrack,
 } from "@/lib/polyfillPages";
 import type { Question } from "@/types/question";
+import { polyfillMistakes } from "@/data/polyfillMistakes";
 
 export async function polyfillStaticParams(track: PolyfillTrack) {
   const questions = await getPublicPolyfills(track);
@@ -159,6 +160,9 @@ export default async function PolyfillQuestionPage({
     .filter((r) => r.id !== q.id && r.category === q.category)
     .slice(0, 5);
   const revealParams = { question_type: "polyfill", track, slug: q.slug };
+  // Only show mistakes whose test is on this page, in case the live tests
+  // and the repo drift apart before the next sync.
+  const mistakes = (polyfillMistakes[q.slug] ?? []).filter((m) => tests.includes(m.test));
 
   const learningResource = JSON.stringify({
     "@context": "https://schema.org",
@@ -266,6 +270,33 @@ export default async function PolyfillQuestionPage({
             <p>
               <InlineCode text={q.keyInsight} />
             </p>
+          </section>
+        )}
+
+        {mistakes.length > 0 && (
+          <section className="doc-block doc-prose" id="common-mistakes">
+            <h2>Common wrong answers</h2>
+            <p>
+              {mistakes.length === 1
+                ? "A mistake"
+                : `${mistakes.length} mistakes`}{" "}
+              candidates often make with {name}, and the test that catches each one.
+            </p>
+            {mistakes.map((m) => (
+              <div key={m.mutant}>
+                <h3>
+                  <InlineCode text={m.title} />
+                </h3>
+                <p>
+                  <InlineCode text={m.why} />
+                </p>
+                <p>
+                  <small>
+                    Caught by the test: <em>{m.test}</em>
+                  </small>
+                </p>
+              </div>
+            ))}
           </section>
         )}
 

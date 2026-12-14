@@ -25,7 +25,7 @@ export const REACT_MUTANTS = {
   "polyfill-2003-implement-useref": {
     "new object every render": HOOKS + `function useRef(v) { const i = cursor++; if (!(i in hooks)) hooks[i] = v; return { current: hooks[i] }; }`,
     "lazy initialiser": HOOKS + `function useRef(v) { const i = cursor++; if (!(i in hooks)) hooks[i] = { current: typeof v === 'function' ? v() : v }; return hooks[i]; }`,
-    "resets current each render": HOOKS + `function useRef(v) { const i = cursor++; if (!(i in hooks)) hooks[i] = { current: v }; hooks[i].current = hooks[i].current === undefined ? v : hooks[i].current; if (hooks[i].first === undefined) hooks[i].first = v; else hooks[i].current = v === hooks[i].first ? hooks[i].current : v; return hooks[i]; }`,
+    "assigns the initial value every render": HOOKS + `function useRef(v) { const i = cursor++; if (!(i in hooks)) hooks[i] = { current: v }; else hooks[i].current = v; return hooks[i]; }`,
   },
   "polyfill-2004-implement-usememo": {
     "compares with ===": HOOKS + `function useMemo(f, d) { const i = cursor++; const s = hooks[i]; if (s && d && s.d && s.d.length === d.length && d.every((x, k) => x === s.d[k])) return s.v; const v = f(); hooks[i] = { v, d }; return v; }`,
