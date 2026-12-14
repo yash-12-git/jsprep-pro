@@ -21,6 +21,8 @@ const AI_BOTS = [
   "Claude-Web",
   "ClaudeBot",
   "anthropic-ai",
+  "Claude-SearchBot",
+  "Claude-User",
   "PerplexityBot",
   "Perplexity-User",
   "Google-Extended",
@@ -29,6 +31,8 @@ const AI_BOTS = [
   "cohere-ai",
   "Bytespider",
   "Meta-ExternalAgent",
+  "DuckAssistBot",
+  "MistralAI-User",
 ];
 
 export default function robots(): MetadataRoute.Robots {
