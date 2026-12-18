@@ -9,12 +9,10 @@ import {
   breadcrumbSchema,
   catToSlug,
   SITE,
-  demoteH1,
   SEO_YEAR,
 } from "@/lib/seo/seo";
-import type { Question } from "@/types/question";
 import InlineEvaluator from "@/components/ui/InlineEvaluater";
-import { escapeCodeTags } from "@/lib/escapeCodeTags";
+import { formatAnswer } from "@/lib/formatAnswer";
 import { C, RADIUS } from "@/styles/tokens";
 
 interface Props {
@@ -70,13 +68,13 @@ export default async function CategoryQuestionsPage({ params }: Props) {
     slug: catToSlug(c),
   }));
 
-  const faqItems = catQuestions.map((q) => ({
-    question: q.title,
-    answer: escapeCodeTags(q.answer ?? "")
-      .replace(/<[^>]*>/g, " ")
-      .replace(/\s+/g, " ")
-      .trim(),
-  })).filter(item => item.answer);
+  const articles = catQuestions.map(question => ({
+    question,
+    ...formatAnswer(question.answer ?? ""),
+  }));
+  const faqItems = articles
+    .filter(article => article.text)
+    .map(({question, text}) => ({question: question.title, answer: text}));
 
   // Semantic diff badge — uses C tokens
   const diffBadge = (difficulty: string) => {
@@ -104,10 +102,10 @@ export default async function CategoryQuestionsPage({ params }: Props) {
 
   return (
     <>
-      <script
+      {faqItems.length > 0 && <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: faqSchema(faqItems) }}
-      />
+      />}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -175,7 +173,7 @@ export default async function CategoryQuestionsPage({ params }: Props) {
             },
             {
               n: catQuestions.filter(
-                (q: Question) =>
+                (q) =>
                   q.difficulty === "advanced" || q.difficulty === "expert",
               ).length,
               label: "advanced",
@@ -190,12 +188,8 @@ export default async function CategoryQuestionsPage({ params }: Props) {
 
         {/* Questions */}
         <div className="q-articles">
-          {catQuestions.map((q: Question, i: number) => {
+          {articles.map(({question: q, html, text}, i) => {
             const diff = diffBadge(q.difficulty);
-            const plainAnswer = (q.answer ?? "")
-              .replace(/<[^>]*>/g, "")
-              .replace(/\s+/g, " ")
-              .trim();
             return (
               <article
                 key={q.id}
@@ -223,7 +217,7 @@ export default async function CategoryQuestionsPage({ params }: Props) {
                   <div
                     itemProp="text"
                     className="answer-body"
-                    dangerouslySetInnerHTML={{ __html: escapeCodeTags(demoteH1(q.answer ?? "")) }}
+                    dangerouslySetInnerHTML={{ __html: html }}
                   />
                 </div>
                 <div className="doc-actions" style={{ marginTop: "var(--space-md)" }}>
@@ -233,7 +227,7 @@ export default async function CategoryQuestionsPage({ params }: Props) {
                 </div>
                 <InlineEvaluator
                   question={q.title}
-                  idealAnswer={plainAnswer}
+                  idealAnswer={text}
                   label="Evaluate with AI"
                 />
               </article>

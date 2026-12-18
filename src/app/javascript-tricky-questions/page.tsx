@@ -13,6 +13,7 @@ import {
   KEYWORDS,
 } from "@/lib/seo/seo";
 import { getQuestions } from "@/lib/cachedQueries";
+import { predictionQuestion } from "@/lib/predictionQuestion";
 import SEOPredictionCard from "@/components/seo/SEOPredictionCard";
 import SEOHeroCTA from "../dashboard/components/SeoHeroCta";
 import { C } from "@/styles/tokens";
@@ -102,12 +103,17 @@ function EmptyState() {
 export default async function JavaScriptTrickyQuestionsPage() {
   const country = (await headers()).get("x-vercel-ip-country");
   const pricing = getBilledPricing(country);
-  const { questions } = await getQuestions({
+  const { questions: tagged } = await getQuestions({
     filters: { track: "javascript", isTricky: true, status: "published" },
     pageSize: 300,
   });
 
-  const categories = [...new Set(questions.map((q) => q.category))].sort();
+  // Debug records describe the fixed program. Keep them available as
+  // separate exercises without consuming any of the five guest predictions.
+  const debug = tagged.filter(q => q.type === "debug");
+  const outputs = tagged.filter(q => q.type === "output");
+  const categories = [...new Set(outputs.map(q => q.category))].sort();
+  const questions = categories.flatMap(cat => outputs.filter(q => q.category === cat));
   const totalCount = questions.length;
 
   return (
@@ -151,8 +157,8 @@ export default async function JavaScriptTrickyQuestionsPage() {
           }
           meta={
             <>
-              <span>{totalCount} tricky questions</span>
-              <span>First {FREE_PREVIEW} interactive free</span>
+              <span>{totalCount} output questions</span>
+              <span>Guest preview of {Math.min(totalCount, FREE_PREVIEW)} questions</span>
               <span>Commonly asked in interviews</span>
             </>
           }
@@ -163,7 +169,7 @@ export default async function JavaScriptTrickyQuestionsPage() {
           title="How to use this page"
           line={
             <>
-              <strong>Try the first {FREE_PREVIEW} questions here</strong>: click
+              <strong>Try the first {Math.min(totalCount, FREE_PREVIEW)} questions here</strong>: click
               a question, type your prediction, see if you got it right. The rest
               are in the{" "}
               <Link href="/output-quiz" className="link">
@@ -213,16 +219,7 @@ export default async function JavaScriptTrickyQuestionsPage() {
                       return (
                         <SEOPredictionCard
                           key={q.id}
-                          q={{
-                            id: q.id,
-                            title: q.title,
-                            code: q.code,
-                            answer: q.expectedOutput || q.answer || "",
-                            explanation: q.explanation,
-                            keyInsight: q.keyInsight,
-                            difficulty: q.difficulty,
-                            category: q.category,
-                          }}
+                          q={predictionQuestion(q)}
                           globalIndex={globalIndex}
                           freeLimit={FREE_PREVIEW}
                           quizHref="/output-quiz"
@@ -238,14 +235,20 @@ export default async function JavaScriptTrickyQuestionsPage() {
           </div>
         )}
 
+        {debug.length > 0 && (
+          <DocSection title="Debugging challenges" line="Find the bug and compare your fix with the solution.">
+            <LinkGrid items={debug.map(q => ({ href: "/q/" + q.slug, title: q.title }))} />
+          </DocSection>
+        )}
+
         {questions.length > FREE_PREVIEW && (
           <DocClose
             title={`${totalCount - FREE_PREVIEW} more tricky questions in the quiz`}
-            line="Free accounts get interactive practice on 5 questions. Pro adds all output questions, debug lab, and theory mastery."
+            line="Sign in free to practise every output question and track your progress."
             actions={
               <>
                 <Link href="/output-quiz" className="btn btn--primary">
-                  Start free, 5 questions
+                  Open the output quiz
                 </Link>
                 <Link href="/#pricing" className="btn">
                   View Pro, {pricing.symbol}

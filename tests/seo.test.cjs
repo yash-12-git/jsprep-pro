@@ -107,6 +107,13 @@ const tracks = ["javascript", "react", "typescript", "system-design"];
 test("homepage and footer link to every hub before hydration", async () => {
   const { root, schema } = await renderPage("", "/", 4);
   assert.ok(!schema.some((s) => s.offers));
+  const price = normalize(root.querySelector("#pricing").text);
+  assert.doesNotMatch(price, /feedback on every answer/i);
+  assert.ok(
+    price.includes(
+      load("lib/allowances.ts").DAILY_AI_LIMITS.pro + " AI requests per day",
+    ),
+  );
   const footer = visibleDom(
     createElement(load("components/layout/SiteFooter.tsx", mocks).default),
   ).root;
@@ -124,6 +131,17 @@ test("roadmap has one accessible outline and four visible month targets", async 
     assert.ok(root.querySelector('a[href="#month-' + n + '"]'));
   }
   assert.equal(root.querySelectorAll("details > summary").length, 21);
+  for (const [task, slug] of [
+    ["IndexedDB", "javascript-browser-apis-interview-questions"],
+    ["State as snapshot", "react-usestate-interview-questions"],
+    [
+      "Add smooth search",
+      "react-concurrent-rendering-react-18-interview-questions",
+    ],
+  ]) {
+    const link = root.querySelectorAll("a").find((a) => a.text.includes(task));
+    assert.equal(link?.getAttribute("href"), "/" + slug);
+  }
   for (let n = 1; n <= 112; n++)
     assert.equal(
       root.querySelectorAll('[aria-label="Mark day ' + n + ' as complete"]')
@@ -429,4 +447,42 @@ test("deployment check detects a published link missing from the sitemap", async
   assert.equal(await check(origin, [], request), 9);
   paths.push("/new");
   await assert.rejects(check(origin, [], request), /Duplicate sitemap/);
+});
+
+test("FAQ and rendered code preserve comparisons, entities and literal JSX headings", async () => {
+  const samples = [
+    "for (let i = 0; i < 100; i++) { if (i > 0) log(i); }",
+    'const el = <h1 className="title">Hello {name}</h1>;',
+    "const next = n => n < 1 ? 1 : n * next(n - 1);",
+    "setState<User>(a < b && b > c);",
+  ];
+  const getPublishedTheory = async () =>
+    samples.map((code, i) => ({
+      id: String(i),
+      slug: "example-" + i,
+      title: "What happens in example " + i + "?",
+      category: "Core JS",
+      track: "javascript",
+      type: "theory",
+      difficulty: "core",
+      answer:
+        "<h1>Example</h1><pre><code>" + code + "</code></pre><p>A &amp; B</p>",
+    }));
+  const page = load("app/questions/[slug]/page.tsx", {
+    ...mocks,
+    "@/lib/cachedQueries": { getPublishedTheory },
+  });
+  const { root, schema } = visibleDom(
+    await page.default({ params: Promise.resolve({ slug: "core-js" }) }),
+  );
+  assert.equal(root.querySelectorAll("h1").length, 1);
+  const items = schema.find((s) => s["@type"] === "FAQPage").mainEntity;
+  const articles = root.querySelectorAll("article");
+  samples.forEach((sample, i) => {
+    assert.equal(articles[i].querySelector("pre code").text, sample);
+    assert.equal(
+      normalize(items[i].acceptedAnswer.text),
+      "Example " + sample + " A & B",
+    );
+  });
 });

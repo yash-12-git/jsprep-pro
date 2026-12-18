@@ -21,6 +21,7 @@ import ProCTA from "@/components/home/ProCTA";
 import { availableModes, practiceModes } from "@/lib/practiceModes";
 import { AVAILABLE_TRACKS, Track, TRACK_MAP } from "@/lib/tracks";
 import { Topic } from "@/types/topic";
+import { DAILY_AI_LIMITS } from "@/lib/allowances";
 import { usePricing } from "@/hooks/usePricing";
 import { RoadmapBanner } from "@/components/home/RoadmapBanner";
 
@@ -541,8 +542,9 @@ export default function HomePageClient({ tracks, children }: HomePageClientProps
           <div css={S.headBlock}>
             <h2 css={S.sh2}>Pricing</h2>
             <p css={S.ssub}>
-              Practise all {freeCount} questions free. Pro adds AI feedback on
-              every answer, mock interviews and your full study plan.
+              Practise all {freeCount} questions free. Pro includes a full study plan
+              and {DAILY_AI_LIMITS.pro} AI requests per day, shared across feedback,
+              tutoring, mock interviews and other AI tools.
             </p>
           </div>
           <div css={S.priceG}>

@@ -2,7 +2,43 @@
 // Canonicals and sitemap entries always refer to production, even on previews.
 const assert = require("node:assert/strict");
 const { parse } = require("next/dist/compiled/node-html-parser");
+const { JSDOM } = require("jsdom");
 const production = "https://jsprep.pro";
+
+// Parse code with browser HTML rules. A tag-stripping regex silently drops
+// comparisons and can change literal JSX inside a code sample.
+function verifyAnswers(html, items) {
+  const dom = new JSDOM(html);
+  try {
+    const doc = dom.window.document;
+    for (const node of doc.querySelectorAll(
+      'style, script, [hidden], [aria-hidden="true"], [inert], template, noscript',
+    ))
+      node.remove();
+    const compact = (value) => value.replace(/\s+/g, "");
+    const page = compact(doc.body.textContent);
+    const answers = new Map(
+      [...doc.querySelectorAll("article.q-article")].map((article) => [
+        compact(article.querySelector("h2").textContent),
+        compact(article.querySelector(".answer-body").textContent),
+      ]),
+    );
+    for (const item of items) {
+      const question = compact(item.name);
+      const answer = compact(item.acceptedAnswer.text);
+      assert.ok(
+        question && answer && page.includes(question),
+        "Missing FAQ question " + item.name,
+      );
+      assert.ok(
+        answers.size ? answers.get(question) === answer : page.includes(answer),
+        "FAQ answer differs from reader text for " + item.name,
+      );
+    }
+  } finally {
+    dom.window.close();
+  }
+}
 
 async function checkSearch(origin, expected = [], request = fetch) {
   const read = async (path) => {
@@ -18,9 +54,9 @@ async function checkSearch(origin, expected = [], request = fetch) {
       /\b(noindex|none)\b/i,
       path,
     );
-    return parse(await res.text());
+    return await res.text();
   };
-  const sitemap = await read("/sitemap.xml");
+  const sitemap = parse(await read("/sitemap.xml"));
   const urls = sitemap
     .querySelectorAll("loc")
     .map((el) => new URL(el.text.trim()).href);
@@ -42,10 +78,12 @@ async function checkSearch(origin, expected = [], request = fetch) {
   }
   required.forEach(listed);
   const failures = [];
+  let pairs = 0;
   for (const url of entries) {
     const path = new URL(url).pathname;
     try {
-      const doc = await read(path);
+      const html = await read(path);
+      const doc = parse(html);
       const canonical = doc.querySelectorAll('link[rel="canonical"]');
       assert.equal(canonical.length, 1, "Expected one canonical");
       assert.equal(
@@ -63,10 +101,27 @@ async function checkSearch(origin, expected = [], request = fetch) {
           /\b(noindex|none)\b/i,
         );
       }
-      for (const script of doc.querySelectorAll(
-        'script[type="application/ld+json"]',
-      ))
-        JSON.parse(script.rawText);
+      const schemas = doc
+        .querySelectorAll('script[type="application/ld+json"]')
+        .map((script) => JSON.parse(script.rawText));
+      for (const schema of schemas) {
+        if (schema["@type"] === "FAQPage") {
+          verifyAnswers(html, schema.mainEntity);
+          pairs += schema.mainEntity.length;
+        }
+      }
+      if (path === "/roadmap") {
+        const targets = new Set(
+          doc
+            .querySelectorAll("details a[title^='Learn:']")
+            .map((link) => link.getAttribute("href")),
+        );
+        assert.ok(targets.size, "Roadmap learning links missing");
+        for (const href of targets) {
+          // Interactive tools intentionally sit outside the public sitemap.
+          if (!entries.has(new URL(href, production).href)) await read(href);
+        }
+      }
       if (/^\/(topics|blog)\/[^/]+$/.test(path)) {
         const links = doc.querySelectorAll(
           path.startsWith("/blog/") ? ".post-row__title a" : "a.topic-row",
@@ -79,6 +134,7 @@ async function checkSearch(origin, expected = [], request = fetch) {
     }
   }
   assert.ok(!failures.length, failures.join("\n"));
+  if (require.main === module) console.log("Verified " + pairs + " FAQ pairs");
   return entries.size;
 }
 

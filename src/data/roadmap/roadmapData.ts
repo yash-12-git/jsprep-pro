@@ -308,7 +308,7 @@ export const ROADMAP: RoadmapMonth[] = [
               {
                 text: "Cookies vs localStorage vs sessionStorage — security & scope",
               },
-              { text: "IndexedDB — when to use it", topicSlug: "indexeddb" },
+              { text: "IndexedDB — when to use it", topicSlug: "javascript-browser-apis-interview-questions" },
               {
                 text: "Service Workers & offline caching basics",
               },
@@ -563,7 +563,7 @@ export const ROADMAP: RoadmapMonth[] = [
               },
               {
                 text: "State as snapshot — why closures cause stale state",
-                topicSlug: "stale-closures",
+                topicSlug: "react-usestate-interview-questions",
               },
               { text: "Practice: 10 useState edge case questions" },
             ],
@@ -807,7 +807,7 @@ export const ROADMAP: RoadmapMonth[] = [
               { text: "Concurrent rendering practical use cases" },
               {
                 text: "Practice: Add smooth search with useDeferredValue",
-                topicSlug: "usedeferred-value",
+                topicSlug: "react-concurrent-rendering-react-18-interview-questions",
               },
             ],
           },

@@ -235,6 +235,19 @@ test("zero attempts never show grade or save, partial rounds share the right tra
     assert.match(empty, /No scored attempts/);
     assert.doesNotMatch(empty, /Save my result|Share your result/);
   }
+  const partial = result(
+    outcomes("correct", "skipped", "skipped", "skipped", "skipped"),
+  );
+  assert.match(partial, /Partial round/);
+  assert.match(partial, /1 of 5 attempted/);
+  assert.match(partial, /1\/1 attempted correct/);
+  assert.doesNotMatch(
+    decodeURIComponent(partial.replace(/%(?![0-9a-f]{2})/gi, "%25")),
+    /Elite Performance|S-tier|Grade S|Grade: S/,
+  );
+  const complete = result(outcomes(...Array(5).fill("correct")));
+  assert.match(complete, /Elite Performance/);
+  assert.match(complete, /S-tier React interview performance/);
   const html = result(
     outcomes("correct", "attempted", "unscored", "skipped", "skipped"),
   );

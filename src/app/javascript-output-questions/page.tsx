@@ -14,6 +14,7 @@ import {
   KEYWORDS,
   SEO_YEAR,
 } from "@/lib/seo/seo";
+import { predictionQuestion } from "@/lib/predictionQuestion";
 import SEOPredictionCard from "@/components/seo/SEOPredictionCard";
 import SEOHeroCTA from "../dashboard/components/SeoHeroCta";
 import { C } from "@/styles/tokens";
@@ -73,7 +74,7 @@ export default async function JavaScriptOutputQuestionsPage() {
   const outputQuestions = await getQuestions({
     filters: { "track": "javascript", status: "published", type: "output" },
     pageSize: 300,
-  }).catch(() => ({ questions: [] }));
+  });
 
   // Known categories first, in page order; any other category still gets a
   // section at the end, so a question is never silently left off the page.
@@ -132,7 +133,7 @@ export default async function JavaScriptOutputQuestionsPage() {
           meta={
             <>
               <span>{totalCount} questions</span>
-              <span>First {FREE_PREVIEW} interactive free</span>
+              <span>Guest preview of {Math.min(totalCount, FREE_PREVIEW)} questions</span>
               <span>Progress saved in quiz</span>
             </>
           }
@@ -150,7 +151,7 @@ export default async function JavaScriptOutputQuestionsPage() {
           title="How to use this page"
           line={
             <>
-              <strong>Try the first {FREE_PREVIEW} questions here</strong>: click
+              <strong>Try the first {Math.min(totalCount, FREE_PREVIEW)} questions here</strong>: click
               a question, type your prediction, check it. No account needed. The
               rest are in the{" "}
               <Link href="/output-quiz" className="link">
@@ -184,17 +185,7 @@ export default async function JavaScriptOutputQuestionsPage() {
                   return (
                     <SEOPredictionCard
                       key={q.id}
-                      q={{
-                        id: q.id,
-                        title: q.title,
-                        code: q.code,
-                        answer: q.answer,
-                        explanation: q.explanation,
-                        keyInsight: q.keyInsight,
-                        difficulty: q.difficulty,
-                        category: q.category,
-                        tags: q.tags,
-                      }}
+                      q={predictionQuestion(q)}
                       globalIndex={globalIndex}
                       freeLimit={FREE_PREVIEW}
                       quizHref="/output-quiz"
@@ -210,12 +201,12 @@ export default async function JavaScriptOutputQuestionsPage() {
 
         <Answers items={faqItems} />
         <DocClose
-          title={`${totalCount - FREE_PREVIEW} more questions with progress tracking`}
-          line={`Free accounts get 5 tracked questions. Pro adds interactive practice on all ${totalCount} output questions, debug lab, and theory mastery.`}
+          title="Track your output practice"
+          line="Sign in free to practise every output question and track your progress."
           actions={
             <>
               <Link href="/output-quiz" className="btn btn--primary">
-                Start free, 5 questions
+                Open the output quiz
               </Link>
               <Link href="/#pricing" className="btn">
                 View Pro, {pricing.symbol}

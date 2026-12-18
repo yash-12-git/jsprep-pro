@@ -12,11 +12,11 @@ import {
   pageMeta,
   breadcrumbSchema,
   catToSlug,
-  demoteH1,
 } from "@/lib/seo/seo";
 import InlineEvaluator from "@/components/ui/InlineEvaluater";
+import { predictionQuestion } from "@/lib/predictionQuestion";
 import SEOPredictionCard from "@/components/seo/SEOPredictionCard";
-import { escapeCodeTags } from "@/lib/escapeCodeTags";
+import { formatAnswer } from "@/lib/formatAnswer";
 import { C } from "@/styles/tokens";
 
 interface Props {
@@ -92,13 +92,9 @@ export default async function QuestionPage({ params }: Props) {
     .filter((q) => q.id !== question.id && q.category === question.category)
     .slice(0, 4);
 
-  const answerHtml = escapeCodeTags(
-    demoteH1(markdownToHtml(question.answer ?? "")),
+  const { html: answerHtml, text: plainAnswer } = formatAnswer(
+    markdownToHtml(question.answer ?? ""),
   );
-  const plainAnswer = (question.answer ?? "")
-    .replace(/<[^>]*>/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
   const typeLabel = isOutput
     ? "Output Question"
     : isDebug
@@ -174,16 +170,7 @@ export default async function QuestionPage({ params }: Props) {
         {isOutput && question.code && (
           <section className="doc-block">
             <SEOPredictionCard
-              q={{
-                id: question.id,
-                title: question.title,
-                code: question.code,
-                answer: question.expectedOutput || question.answer || "",
-                explanation: question.explanation,
-                keyInsight: question.keyInsight,
-                difficulty: question.difficulty,
-                category: question.category,
-              }}
+              q={predictionQuestion(question)}
               globalIndex={0}
               freeLimit={1}
               quizHref={outputPath}
@@ -287,9 +274,9 @@ export default async function QuestionPage({ params }: Props) {
           }
           line={
             isOutput
-              ? "66 output questions with instant feedback"
+              ? `${allTypeQs.length} output questions with instant feedback`
               : isDebug
-                ? "38 debug challenges with AI hints"
+                ? `${allTypeQs.length} debug challenges with AI hints`
                 : "5 free questions, no signup required"
           }
           actions={

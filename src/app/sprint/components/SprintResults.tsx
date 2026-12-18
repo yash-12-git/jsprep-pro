@@ -33,7 +33,7 @@ const countUp = keyframes`from{opacity:0;transform:translateY(10px)}to{opacity:1
 // white result hero and as fills in the canvas share-card image.
 
 interface GradeInfo {
-  grade: string;
+  grade: string | null;
   label: string;
   sub: string;
   color: string;
@@ -47,7 +47,20 @@ function correctCount(results: SprintSummary["results"]) {
   return results.filter((r) => r.outcome === "correct").length;
 }
 
-function getGrade(accuracy: number): GradeInfo {
+function getGrade({ accuracy, attempted, results }: SprintSummary): GradeInfo {
+  // Accuracy measures only scored answers. A performance tier describes a full round.
+  if (attempted < results.length) {
+    return {
+      grade: null,
+      label: "Partial round",
+      sub: "Accuracy covers scored answers only. A grade requires a scored answer for every question.",
+      color: C.accent,
+      glow: C.accentSubtle,
+      bg: C.bgSubtle,
+      border: C.border,
+      shareMsg: "Partial round",
+    };
+  }
   if (accuracy >= 90)
     return {
       grade: "S",
@@ -197,10 +210,10 @@ function buildCard(summary: SprintSummary, g: GradeInfo): string {
   ctx.lineWidth = 2;
   rx(ctx, 72, 120, 104, 104, 52);
   ctx.stroke();
-  ctx.font = "900 50px system-ui";
+  ctx.font = g.grade ? "900 50px system-ui" : "700 24px system-ui";
   ctx.fillStyle = g.color;
   ctx.textAlign = "center";
-  ctx.fillText(g.grade, 124, 183);
+  ctx.fillText(g.grade ?? `${summary.attempted}/${results.length}`, 124, 183);
   ctx.textAlign = "left";
   const scoreGrd = ctx.createLinearGradient(72, 260, 72, 390);
   scoreGrd.addColorStop(0, "#ffffff");
@@ -384,7 +397,7 @@ export default function SprintResults({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
-  const g = getGrade(accuracy);
+  const g = getGrade(summary);
   const catStats = getCategoryStats(results);
   const correct = correctCount(results);
   const scoredCount = summary.attempted;
@@ -401,7 +414,7 @@ export default function SprintResults({
 
   const siteUrl = "https://jsprep.pro/sprint?track=" + summary.track;
   const shareText = `I scored ${score}/${maxScore} on the JSPrep ${label} Interview Sprint 🏁\n${accuracy}% accuracy • ${correct}/${scoredCount} attempted correct · ${results.length} questions\n\n${g.shareMsg.replace("JavaScript", label)}. Can you beat my score?\n👉 ${siteUrl}`;
-  const twitterText = `I scored ${score}/${maxScore} in the JSPrep ${label} Interview Sprint (${accuracy}% accuracy, ${correct}/${scoredCount} attempted correct out of ${results.length} questions).\n\nGrade: ${g.grade} — ${g.label}. Can you beat me? 👇`;
+  const twitterText = `I scored ${score}/${maxScore} in the JSPrep ${label} Interview Sprint (${accuracy}% accuracy, ${correct}/${scoredCount} attempted correct out of ${results.length} questions).\n\n${g.grade ? `Grade ${g.grade} — ${g.label}` : g.label}. Can you beat me? 👇`;
   const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(siteUrl)}`;
   const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(twitterText)}&url=${encodeURIComponent(siteUrl)}`;
 
@@ -415,7 +428,7 @@ export default function SprintResults({
   function downloadCard() {
     if (!mounted) return;
     const a = document.createElement("a");
-    a.download = `jsprep-sprint-${g.grade}-${score}pts.png`;
+    a.download = `jsprep-sprint-${g.grade ?? "partial"}-${score}pts.png`;
     a.href = buildCard(summary, g);
     a.click();
   }
@@ -807,8 +820,8 @@ export default function SprintResults({
             {label} · {scoredCount} of {results.length} attempted
             {omissions && " · " + omissions}
           </p>
-          <div css={S.gradeRow} title="Grade based on attempted answers">
-            <div css={S.gradeBadge}>{g.grade}</div>
+          <div css={S.gradeRow}>
+            {g.grade && <div css={S.gradeBadge}>{g.grade}</div>}
             <div>
               <div css={S.h1}>{g.label}</div>
               <div css={S.sub}>{g.sub}</div>

@@ -18,13 +18,14 @@ import Link from "next/link";
 import { CheckCircle, XCircle, EyeOff, RotateCcw, Lock } from "lucide-react";
 import { C, RADIUS } from "@/styles/tokens";
 import { useAuth } from "@/hooks/useAuth";
+import { matchesOutput } from "@/lib/outputMatch";
 import { track } from "@/lib/analytics";
 
 export interface SEOQuestion {
   id: string | number;
   title: string;
   code?: string;
-  answer: string;
+  expectedOutput: string;
   explanation?: string;
   keyInsight?: string;
   difficulty?: string;
@@ -41,17 +42,6 @@ interface Props {
   badgeLabel?: string;
   /** Start expanded, as on a single question's own page. */
   defaultOpen?: boolean;
-}
-
-// ─── Normalize for comparison ─────────────────────────────────────────────────
-function normalizeOutput(s: string): string {
-  return s
-    .trim()
-    .toLowerCase()
-    .split("\n")
-    .map((l) => l.trim())
-    .filter(Boolean)
-    .join("\n");
 }
 
 // ─── Diff styles — full semantic tokens ──────────────────────────────────────
@@ -113,7 +103,7 @@ export default function SEOPredictionCard({
   const ds = q.difficulty
     ? (DIFF_STYLE[q.difficulty] ?? DIFF_STYLE.medium)
     : DIFF_STYLE.medium;
-  const expectedRows = Math.max(3, q?.answer?.split("\n").length + 1);
+  const expectedRows = Math.max(3, q.expectedOutput.split("\n").length + 1);
 
   // Card border signals state
   const cardBorder =
@@ -132,7 +122,7 @@ export default function SEOPredictionCard({
   const where = { question_type: "output", surface: "seo_page", signed_in: !!user };
 
   function check() {
-    const correct = normalizeOutput(prediction) === normalizeOutput(q.answer);
+    const correct = matchesOutput(prediction, q.expectedOutput);
     track("practice_answered", { ...where, correct });
     setState(correct ? "correct" : "wrong");
   }
@@ -614,7 +604,7 @@ export default function SEOPredictionCard({
                         whiteSpace: "pre-wrap",
                       }}
                     >
-                      {q.answer}
+                      {q.expectedOutput}
                     </pre>
                   </div>
 
