@@ -1,3 +1,4 @@
+import { blogDescriptions } from "@/data/seo/blogDescriptions";
 import { Answers } from "@/components/seo/Answers";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ...pageMeta({
       image: shareImage("blog", post.slug),
       title: fitTitle(post.title),
-      description: post.excerpt,
+      description: blogDescriptions[post.slug] ?? post.excerpt,
       path: `/blog/${canonicalTrack}/${post.slug}`,
       keywords: post.keywords,
       type: "article",
@@ -175,7 +176,7 @@ export default async function BlogPostPage({ params }: Props) {
           __html: articleSchema({
             image: shareImage("blog", post.slug),
             title: post.title,
-            description: post.excerpt,
+            description: blogDescriptions[post.slug] ?? post.excerpt,
             path: `/blog/${track}/${post.slug}`,
             publishedAt: post.publishedAt,
             modifiedAt: post.modifiedAt,

@@ -26,7 +26,7 @@ import { getBilledPricing } from "@/lib/pricing";
 export const metadata: Metadata = pageMeta({
   title: `JavaScript Output Questions: Predict the Console.log (${SEO_YEAR})`,
   description:
-    "Practice JavaScript output prediction questions. See the code, predict what console.log prints — covers event loop, closures, hoisting, type coercion, and this binding.",
+    "Predict JavaScript console output and check your answers on closures, hoisting, the event loop, type coercion and this binding.",
   path: "/javascript-output-questions",
   keywords: [
     "javascript output questions",

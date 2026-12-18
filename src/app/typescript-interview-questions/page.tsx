@@ -16,7 +16,7 @@ import InterviewQuestionList from "../javascript-interview-questions/QuestionLis
 export const metadata: Metadata = pageMeta({
   title: `TypeScript Interview Questions With Answers (${SEO_YEAR})`,
   description:
-    "TypeScript interview questions with detailed answers and code examples. Covers types vs interfaces, generics, utility types, type guards, mapped types, decorators, and more.",
+    "Practice TypeScript interview questions with code examples on types vs interfaces, generics, utility types, type guards, mapped types and decorators.",
   path: "/typescript-interview-questions",
 });
 

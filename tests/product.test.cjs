@@ -345,3 +345,29 @@ test("free and Pro lobby default to ten with enough inventory and only Pro unloc
     assert.equal(html.includes(">Pro</span>"), !isPro);
   }
 });
+
+test("Sprint feedback reports actual results and identifies only self-marked attempts", () => {
+  const card = view("SprintResults");
+  function show(results) {
+    return render(card, {
+      summary: {
+        ...summarize(results),
+        results,
+        track: "system-design",
+        timeUsedSecs: 40,
+      },
+    });
+  }
+  const round = outcomes("correct", "correct", "correct", "correct", "attempted")
+    .map((r) => ({ ...r, type: "theory" }));
+  const html = show(round);
+  assert.match(html, /4 of 5 correct/);
+  assert.doesNotMatch(html, /above average/i);
+  assert.match(html, /5 of 5 attempted · Self-assessed/);
+  assert.match(html, /5 questions · Self-assessed/);
+  assert.doesNotMatch(show(round.map((r) => ({ ...r, aiScore: r.points }))), /self-assessed/i);
+  const mixed = outcomes("correct", "correct", "skipped", "unscored");
+  mixed[1].type = "debug";
+  mixed[2].type = mixed[3].type = "theory";
+  assert.match(show(mixed), /1 of 2 self-assessed/);
+});

@@ -60,7 +60,7 @@ export const TRACK_META: Record<
     label: "TypeScript",
     topicsTitle: "TypeScript Interview Topics — Practice by Concept",
     topicsDescription:
-      "Browse all TypeScript interview topics organised by concept. Generics, utility types, type guards, mapped types, decorators, and 10+ more — each with cheat sheets and practice questions.",
+      "Browse TypeScript interview topics with cheat sheets and practice questions on generics, utility types, type guards, mapped types and decorators.",
     topicsKeywords: [
       "typescript interview topics",
       "typescript interview questions",

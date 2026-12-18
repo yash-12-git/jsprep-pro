@@ -47,6 +47,14 @@ function correctCount(results: SprintSummary["results"]) {
   return results.filter((r) => r.outcome === "correct").length;
 }
 
+function assessmentLabel({ results, attempted: total }: SprintSummary) {
+  const count = results.filter(
+    (r) => attempted(r) && r.type !== "output" && r.aiScore == null,
+  ).length;
+  if (!count) return "";
+  return count === total ? "Self-assessed" : `${count} of ${total} self-assessed`;
+}
+
 function getGrade({ accuracy, attempted, results }: SprintSummary): GradeInfo {
   // Accuracy measures only scored answers. A performance tier describes a full round.
   if (attempted < results.length) {
@@ -76,7 +84,7 @@ function getGrade({ accuracy, attempted, results }: SprintSummary): GradeInfo {
     return {
       grade: "A",
       label: "Strong Result",
-      sub: "Well above average.",
+      sub: `${correctCount(results)} of ${attempted} correct. Review the answers you missed.`,
       color: C.accent,
       glow: `color-mix(in oklab, ${C.accent} 27%, transparent)`,
       bg: C.accentSubtle,
@@ -227,7 +235,7 @@ function buildCard(summary: SprintSummary, g: GradeInfo): string {
   ctx.fillText(`/${maxScore} pts`, 72 + sw + 8, 363);
   ctx.font = "700 18px system-ui";
   ctx.fillStyle = g.color;
-  ctx.fillText(g.label, 72, 415);
+  ctx.fillText([g.label, assessmentLabel(summary)].filter(Boolean).join(" · "), 72, 415, 620);
   const stats = [
     { label: "Accuracy", val: `${accuracy}%` },
     {
@@ -413,8 +421,10 @@ export default function SprintResults({
   const display = showAll ? results : results.slice(0, 7);
 
   const siteUrl = "https://jsprep.pro/sprint?track=" + summary.track;
-  const shareText = `I scored ${score}/${maxScore} on the JSPrep ${label} Interview Sprint 🏁\n${accuracy}% accuracy • ${correct}/${scoredCount} attempted correct · ${results.length} questions\n\n${g.shareMsg.replace("JavaScript", label)}. Can you beat my score?\n👉 ${siteUrl}`;
-  const twitterText = `I scored ${score}/${maxScore} in the JSPrep ${label} Interview Sprint (${accuracy}% accuracy, ${correct}/${scoredCount} attempted correct out of ${results.length} questions).\n\n${g.grade ? `Grade ${g.grade} — ${g.label}` : g.label}. Can you beat me? 👇`;
+  const assessment = assessmentLabel(summary);
+  const assessmentNote = assessment ? " · " + assessment : "";
+  const shareText = `I scored ${score}/${maxScore} on the JSPrep ${label} Interview Sprint 🏁\n${accuracy}% accuracy • ${correct}/${scoredCount} attempted correct · ${results.length} questions${assessmentNote}\n\n${g.shareMsg.replace("JavaScript", label)}. Can you beat my score?\n👉 ${siteUrl}`;
+  const twitterText = `I scored ${score}/${maxScore} in the JSPrep ${label} Interview Sprint (${accuracy}% accuracy, ${correct}/${scoredCount} attempted correct out of ${results.length} questions${assessmentNote}).\n\n${g.grade ? `Grade ${g.grade} — ${g.label}` : g.label}. Can you beat me? 👇`;
   const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(siteUrl)}`;
   const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(twitterText)}&url=${encodeURIComponent(siteUrl)}`;
 
@@ -818,6 +828,7 @@ export default function SprintResults({
         <div css={S.hero}>
           <p role="status">
             {label} · {scoredCount} of {results.length} attempted
+            {assessmentNote}
             {omissions && " · " + omissions}
           </p>
           <div css={S.gradeRow}>

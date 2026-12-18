@@ -66,7 +66,7 @@ const COPY: Record<PolyfillTrack, HubCopy> = {
     // are 25. The page body uses the live count.
     title: "JavaScript Polyfill Practice: 25 Free Interview Questions",
     description:
-      "Practice JavaScript polyfill interview questions free: write map, reduce, bind, Promise.all, debounce, throttle and deep clone, then run real edge-case tests in your browser. No sign-up needed.",
+      "Write JavaScript polyfills for map, reduce, bind, Promise.all, debounce and more. Run edge-case tests in your browser for free.",
     keywords: [
       "javascript polyfill practice",
       "practice polyfill js",
@@ -165,7 +165,7 @@ const COPY: Record<PolyfillTrack, HubCopy> = {
   react: {
     title: "React Polyfill Questions: Build Hooks from Scratch, Free",
     description:
-      "Practice React interview questions by building useState, useEffect, useMemo, a Redux store, React.memo and a virtual DOM diff from scratch, with edge-case tests that run in your browser. Free, no sign-up.",
+      "Build React hooks, a Redux store, React.memo and a virtual DOM diff from scratch. Run browser tests for free without signing up.",
     keywords: [
       "react polyfill questions",
       "react polyfill practice",

@@ -16,7 +16,7 @@ const CANONICAL = "https://jsprep.pro/roadmap";
 const image = shareImage("roadmap", "frontend");
 export const metadata: Metadata = {
   title: `Frontend Developer Roadmap ${SEO_YEAR} — JavaScript, React & DSA`,
-  description: `The complete frontend developer roadmap for ${SEO_YEAR}. A 16-week, 112-day structured plan covering JavaScript, React, system design, machine coding, and DSA to prepare for product-company interviews.`,
+  description: `Follow a 16-week frontend interview roadmap for ${SEO_YEAR} with daily JavaScript, React, system design, machine coding and algorithm practice.`,
   keywords: [
     "frontend roadmap",
     `frontend developer roadmap ${SEO_YEAR}`,

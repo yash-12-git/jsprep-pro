@@ -433,7 +433,7 @@ test("deployment check detects a published link missing from the sitemap", async
           "</urlset>",
       );
     return new Response(
-      '<title>Guide</title><link rel="canonical" href="' +
+      '<title>Guide</title><meta name="description" content="Guide overview"><link rel="canonical" href="' +
         origin +
         path +
         '"><h1>Guide</h1><a class="topic-row" href="/new">New guide</a><div class="post-row__title"><a href="/new">New post</a></div>',
@@ -445,6 +445,14 @@ test("deployment check detects a published link missing from the sitemap", async
   );
   paths.push("/new");
   assert.equal(await check(origin, [], request), 9);
+  for (const [from, to, message] of [
+    ["Guide overview", "a".repeat(161), /Description exceeds 160/],
+    ["<title>Guide", "<title>" + "a".repeat(71), /Title exceeds 70/],
+  ]) {
+    const oversized = async (url) =>
+      new Response((await (await request(url)).text()).replace(from, to));
+    await assert.rejects(check(origin, [], oversized), message);
+  }
   paths.push("/new");
   await assert.rejects(check(origin, [], request), /Duplicate sitemap/);
 });
@@ -485,4 +493,60 @@ test("FAQ and rendered code preserve comparisons, entities and literal JSX headi
       "Example " + sample + " A & B",
     );
   });
+});
+
+test("blog search summaries stay concise across search and social metadata", async () => {
+  const { blogDescriptions } = load("data/seo/blogDescriptions.ts");
+  const summaries = Object.values(blogDescriptions);
+  assert.equal(new Set(summaries).size, summaries.length);
+  for (const text of summaries) assert.ok(text && text.length <= 160, text);
+  const page = load("app/blog/[track]/[slug]/page.tsx", {
+    ...mocks,
+    "@/lib/cachedQueries": {
+      ...queries,
+      getBlogPostBySlug: async (slug) => ({
+        slug, title: "Event loop", excerpt: "A long introduction. ".repeat(20),
+      }),
+    },
+  });
+  for (const slug of ["javascript-event-loop-explained", "new-post"]) {
+    const meta = await page.generateMetadata({ params: Promise.resolve({ slug }) });
+    assert.ok(meta.description.length <= 160);
+    assert.equal(meta.openGraph.description, meta.description);
+    assert.equal(meta.twitter.description, meta.description);
+    if (slug === "new-post") assert.match(meta.description, /introduction\.$/);
+    else assert.match(meta.description, /microtasks/);
+  }
+});
+
+test("React practice metadata names the actual task and keeps test counts concise", async () => {
+  const slugs = require("../src/data/reactPolyfillPageSlugs.json");
+  const examples = [
+    ["usesyncexternalstore", "a simple pub/sub (useSubscription pattern)", "Build a React External Store for useSyncExternalStore"],
+    ["react-memo", "memoize for components (React.memo equivalent)", "Implement React.memo and Shallow Equality"],
+    ["usestate", "useState", "useState from Scratch"],
+  ];
+  const questions = examples.map(([path, name]) => ({
+    slug: Object.keys(slugs).find((key) => slugs[key] === path),
+    title: "Implement " + name,
+    track: "react",
+    testCode: 'test("first")\ntest("' + "long test ".repeat(30) + '")',
+  }));
+  const { polyfillQuestionMetadata } = load("components/polyfill/PolyfillQuestionPage.tsx", {
+    ...mocks,
+    "@/lib/publicPolyfills": { getPublicPolyfills: async () => questions },
+    "@/data/polyfillPageSlugs.json": {},
+    "@/data/reactPolyfillPageSlugs.json": slugs,
+    "@/components/polyfill/PolyfillPractice": () => null,
+    "@/components/polyfill/TrackedDetails": () => null,
+  });
+  for (const [path, , expected] of examples) {
+    const meta = await polyfillQuestionMetadata("react", path);
+    assert.ok(meta.title.absolute.startsWith(expected));
+    assert.ok(meta.title.absolute.length <= 70);
+    assert.equal(meta.twitter.title, meta.title.absolute);
+    assert.equal(meta.openGraph.title, meta.title.absolute);
+    assert.match(meta.description, /Run 2 tests in your browser/);
+    assert.ok(meta.description.length <= 160 && meta.description.endsWith("."));
+  }
 });

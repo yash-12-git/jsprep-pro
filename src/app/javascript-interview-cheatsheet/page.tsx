@@ -8,7 +8,7 @@ import DownloadPDFButton from "./DownloadPdfButton";
 export const metadata: Metadata = pageMeta({
   title: `JavaScript Interview Cheat Sheet ${SEO_YEAR} (Printable PDF)`,
   description:
-    "The ultimate JavaScript interview cheat sheet. Covers closures, event loop, promises, async/await, this keyword, prototypes, array methods, and more. Free printable PDF.",
+    "Download a free JavaScript interview cheat sheet covering closures, the event loop, promises, async/await, prototypes and array methods.",
   path: "/javascript-interview-cheatsheet",
   keywords: [
     "javascript cheat sheet",

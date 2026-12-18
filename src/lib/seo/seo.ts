@@ -147,10 +147,20 @@ export function fitTitle(title: string, max = MAX_TITLE): string {
   return title.slice(0, title.lastIndexOf(" ", max - 1)).replace(/[,;:\s—-]+$/, "") + "…";
 }
 
+// Keep new CMS excerpts within the same editorial budget as hand-written copy.
+export function fitDescription(value: string): string {
+  const text = value.trim().replace(/\s+/g, " ");
+  if (text.length <= 160) return text;
+  const prefix = text.slice(0, 160);
+  const sentence = prefix.match(/^(.{80,}[.!?])(?=\s)/);
+  if (sentence) return sentence[1];
+  const boundary = prefix.lastIndexOf(" ");
+  return prefix.slice(0, boundary > 0 ? boundary : 159).replace(/[,;:—-]+$/, "").trimEnd() + "…";
+}
+
 export function pageMeta(opts: PageMetaOptions): Metadata {
   const {
     title,
-    description,
     path,
     type = "website",
     keywords = [],
@@ -160,6 +170,7 @@ export function pageMeta(opts: PageMetaOptions): Metadata {
     noindex = false,
   } = opts;
 
+  const description = fitDescription(opts.description);
   const url = `${SITE.domain}${path}`;
   // The brand only when it fits: Bing flags titles over 70 characters, and
   // search results cut the end off long ones anyway.

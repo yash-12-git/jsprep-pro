@@ -26,7 +26,7 @@ export const metadata: Metadata = pageMeta({
   title:
     'JavaScript Tricky Questions: Coercion, Equality & "Wat" Moments',
   description:
-    "The most confusing JavaScript questions explained: [] == false, null == undefined, typeof null, NaN !== NaN. Understand the rules behind the quirks — asked in real interviews.",
+    "Explore tricky JavaScript questions about NaN, typeof null and loose equality. Predict the output, debug examples and learn why each result occurs.",
   path: "/javascript-tricky-questions",
   keywords: [
     "javascript tricky questions",

@@ -7,6 +7,7 @@ const dom = new JSDOM("<!doctype html><body></body>", {
 });
 global.window = dom.window;
 global.document = dom.window.document;
+global.navigator ??= dom.window.navigator;
 global.IS_REACT_ACT_ENVIRONMENT = true;
 const { act } = require("react");
 const { createRoot } = require("react-dom/client");

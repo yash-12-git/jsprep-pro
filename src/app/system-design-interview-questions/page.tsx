@@ -16,7 +16,7 @@ import InterviewQuestionList from "../javascript-interview-questions/QuestionLis
 export const metadata: Metadata = pageMeta({
   title: `Frontend System Design Interview Questions (${SEO_YEAR})`,
   description:
-    "Frontend system design interview questions with detailed answers. Covers rendering strategies, microfrontends, bundle optimization, caching, authentication, security, state management, Core Web Vitals, and more.",
+    "Prepare for frontend system design interviews with questions and answers on rendering, caching, microfrontends, security and Core Web Vitals.",
   path: "/system-design-interview-questions",
 });
 

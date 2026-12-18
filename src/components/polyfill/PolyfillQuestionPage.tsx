@@ -12,7 +12,7 @@ import { DocClose, DocHero } from "@/components/seo/DocParts";
 import PolyfillPractice from "@/components/polyfill/PolyfillPractice";
 import InlineCode from "@/components/polyfill/InlineCode";
 import TrackedDetails from "@/components/polyfill/TrackedDetails";
-import { breadcrumbSchema, MAX_TITLE, pageMeta, SITE } from "@/lib/seo/seo";
+import { breadcrumbSchema, fitTitle, MAX_TITLE, pageMeta, SITE } from "@/lib/seo/seo";
 import { DIFF_LABEL } from "@/styles/tokens";
 import { getPublicPolyfills } from "@/lib/publicPolyfills";
 import {
@@ -81,6 +81,12 @@ function Requirements({ text }: { text: string }) {
 function title(track: PolyfillTrack, q: Question): string {
   const name = polyfillName(q);
   if (track === "react") {
+    switch (polyfillPageSlug(q)) {
+      case "usesyncexternalstore":
+        return "Build a React External Store for useSyncExternalStore";
+      case "react-memo":
+        return "Implement React.memo and Shallow Equality";
+    }
     const full = `${name} from Scratch: React Interview Question & Practice`;
     return full.length <= MAX_TITLE ? full : `${name} from Scratch: React Practice`;
   }
@@ -90,14 +96,20 @@ function title(track: PolyfillTrack, q: Question): string {
 
 function description(track: PolyfillTrack, q: Question, tests: string[]): string {
   const name = polyfillName(q);
-  const covers = tests.slice(1, 4).map((t) => t.charAt(0).toLowerCase() + t.slice(1));
-  let d =
-    track === "react"
-      ? `Implement ${name} in plain JavaScript and check it against ${tests.length || "real"} tests in your browser`
-      : `Write a ${name} polyfill and check it against ${tests.length || "real"} tests in your browser`;
-  d += covers.length ? `, including: ${covers.join("; ")}.` : ".";
-  d += " Free, no sign-up.";
-  return d.length > 300 ? d.slice(0, d.lastIndexOf(" ", 297)) + "…" : d;
+  const count = tests.length ? `${tests.length} ${tests.length === 1 ? "test" : "tests"}` : "tests";
+  const check = `Run ${count} in your browser and compare your code with the solution.`;
+  if (track === "react") {
+    switch (polyfillPageSlug(q)) {
+      case "usesyncexternalstore":
+        return `Build a store with subscribe and getSnapshot for React’s useSyncExternalStore. ${check}`;
+      case "react-memo":
+        return `Implement React.memo with shallow prop comparison in JavaScript. ${check}`;
+    }
+  }
+  const task = track === "react"
+    ? `Implement ${name} in plain JavaScript.`
+    : `Build a JavaScript polyfill for ${name}.`;
+  return `${task} ${check}`;
 }
 
 function keywords(track: PolyfillTrack, q: Question): string[] {
@@ -129,7 +141,7 @@ export async function polyfillQuestionMetadata(
   if (!found) return {};
   const q = found.question;
   return pageMeta({
-    title: title(track, q),
+    title: fitTitle(title(track, q)),
     description: description(track, q, testNames(q.testCode ?? "")),
     path: polyfillPagePath(q),
     track,

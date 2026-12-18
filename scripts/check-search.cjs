@@ -91,7 +91,14 @@ async function checkSearch(origin, expected = [], request = fetch) {
         url,
         "Canonical mismatch",
       );
-      assert.ok(doc.querySelector("title")?.text.trim(), "Missing title");
+      const title = doc.querySelector("title")?.text.trim();
+      assert.ok(title, "Missing title");
+      assert.ok(title.length <= 70, "Title exceeds 70 characters");
+      const descriptions = doc.querySelectorAll('meta[name="description"]');
+      assert.equal(descriptions.length, 1, "Expected one meta description");
+      const description = descriptions[0].getAttribute("content")?.trim();
+      assert.ok(description, "Empty meta description");
+      assert.ok(description.length <= 160, "Description exceeds 160 characters");
       assert.equal(doc.querySelectorAll("h1").length, 1, "Expected one H1");
       for (const tag of doc.querySelectorAll(
         'meta[name="robots"],meta[name="googlebot"]',
