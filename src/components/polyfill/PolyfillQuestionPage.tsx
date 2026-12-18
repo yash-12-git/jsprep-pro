@@ -23,6 +23,7 @@ import {
   type PolyfillTrack,
 } from "@/lib/polyfillPages";
 import type { Question } from "@/types/question";
+import { reactPracticeTitles } from "@/data/seo/searchTitles";
 import { polyfillMistakes } from "@/data/polyfillMistakes";
 
 export async function polyfillStaticParams(track: PolyfillTrack) {
@@ -81,12 +82,8 @@ function Requirements({ text }: { text: string }) {
 function title(track: PolyfillTrack, q: Question): string {
   const name = polyfillName(q);
   if (track === "react") {
-    switch (polyfillPageSlug(q)) {
-      case "usesyncexternalstore":
-        return "Build a React External Store for useSyncExternalStore";
-      case "react-memo":
-        return "Implement React.memo and Shallow Equality";
-    }
+    const practiceTitle = reactPracticeTitles[polyfillPageSlug(q)];
+    if (practiceTitle) return practiceTitle;
     const full = `${name} from Scratch: React Interview Question & Practice`;
     return full.length <= MAX_TITLE ? full : `${name} from Scratch: React Practice`;
   }

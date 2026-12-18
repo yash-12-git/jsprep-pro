@@ -446,12 +446,14 @@ test("deployment check detects a published link missing from the sitemap", async
   paths.push("/new");
   assert.equal(await check(origin, [], request), 9);
   for (const [from, to, message] of [
+    ["Guide overview", "An unfinished summary…", /Truncated description/],
+    ["<title>Guide", "<title>Guide (With Examples… — JSPrep Pro", /Truncated title/],
     ["Guide overview", "a".repeat(161), /Description exceeds 160/],
     ["<title>Guide", "<title>" + "a".repeat(71), /Title exceeds 70/],
   ]) {
-    const oversized = async (url) =>
+    const invalidPage = async (url) =>
       new Response((await (await request(url)).text()).replace(from, to));
-    await assert.rejects(check(origin, [], oversized), message);
+    await assert.rejects(check(origin, [], invalidPage), message);
   }
   paths.push("/new");
   await assert.rejects(check(origin, [], request), /Duplicate sitemap/);
@@ -524,6 +526,14 @@ test("React practice metadata names the actual task and keeps test counts concis
   const examples = [
     ["usesyncexternalstore", "a simple pub/sub (useSubscription pattern)", "Build a React External Store for useSyncExternalStore"],
     ["react-memo", "memoize for components (React.memo equivalent)", "Implement React.memo and Shallow Equality"],
+    ["redux-createstore", "a Redux-like createStore", "Build a Redux"],
+    ["zustand-create", "a Zustand-like createStore", "Build a Zustand"],
+    ["higher-order-component", "a Higher-Order Component", "Implement withLoading"],
+    ["render-props", "a render prop pattern", "Build a React DataProvider"],
+    ["usedebounce", "a useDebounce hook", "Implement the Logic"],
+    ["usefetch-cache", "a simple React Query-like useFetch", "Build a Request Cache"],
+    ["virtual-dom-diff", "a Virtual DOM differ", "Implement a Virtual DOM Diff"],
+    ["virtual-dom-render", "a simple reconciler render function", "Build a Virtual DOM Renderer"],
     ["usestate", "useState", "useState from Scratch"],
   ];
   const questions = examples.map(([path, name]) => ({
@@ -540,13 +550,74 @@ test("React practice metadata names the actual task and keeps test counts concis
     "@/components/polyfill/PolyfillPractice": () => null,
     "@/components/polyfill/TrackedDetails": () => null,
   });
+  const directory = readFileSync("public/llms.txt", "utf8").split("\n");
   for (const [path, , expected] of examples) {
     const meta = await polyfillQuestionMetadata("react", path);
-    assert.ok(meta.title.absolute.startsWith(expected));
+    assert.ok(meta.title.absolute.startsWith(expected), path);
+    if (path !== "usestate") {
+      const title = meta.title.absolute.replace(/ — JSPrep Pro$/, "");
+      const link = "(" + origin + "/react-polyfill-questions/" + path + ")";
+      const entries = directory.filter((line) => line.includes(link));
+      assert.equal(entries.length, 1, path);
+      assert.ok(entries[0].startsWith("- [" + title + "]" + link), path);
+    }
     assert.ok(meta.title.absolute.length <= 70);
     assert.equal(meta.twitter.title, meta.title.absolute);
     assert.equal(meta.openGraph.title, meta.title.absolute);
     assert.match(meta.description, /Run 2 tests in your browser/);
     assert.ok(meta.description.length <= 160 && meta.description.endsWith("."));
+  }
+});
+
+test("long blog headlines have complete titles in search and social previews", async () => {
+  const page = load("app/blog/[track]/[slug]/page.tsx", {
+    ...mocks,
+    "@/lib/cachedQueries": {
+      ...queries,
+      getBlogPostBySlug: async (slug) => ({
+        slug,
+        title: "A long article headline (With " + "an example ".repeat(8) + ")",
+        excerpt: "A guide for interviews.",
+      }),
+    },
+  });
+  for (const [slug, topic] of [
+    ["react-output-questions", /React Output/],
+    ["rag-powered-interview-platform", /RAG/],
+    ["javascript-closures-interview", /JavaScript Closures/],
+  ]) {
+    const meta = await page.generateMetadata({ params: Promise.resolve({ slug }) });
+    const title = meta.title.absolute;
+    assert.match(title, topic);
+    assert.doesNotMatch(title, /…|\.{3}/);
+    assert.ok(title.length <= 70);
+    assert.equal(meta.openGraph.title, title);
+    assert.equal(meta.twitter.title, title);
+  }
+});
+
+test("topic search summaries replace long introductions with unique complete sentences", async () => {
+  const { topicDescriptions } = load("data/seo/topicDescriptions.ts");
+  const page = load("app/[topic]/page.tsx", {
+    ...mocks,
+    "@/lib/cachedQueries": {
+      ...queries,
+      getTopicBySlug: async (slug) => ({
+        ...await queries.getTopicBySlug(slug),
+        description: "Detailed explanation ".repeat(15),
+      }),
+    },
+  });
+  const slugs = Object.keys(topicDescriptions);
+  assert.ok(slugs.length >= 38);
+  assert.equal(new Set(Object.values(topicDescriptions)).size, slugs.length);
+  for (const topic of slugs) {
+    const meta = await page.generateMetadata({ params: Promise.resolve({ topic }) });
+    assert.equal(meta.description, topicDescriptions[topic]);
+    assert.ok(meta.description.length <= 160, topic);
+    assert.match(meta.description, /[.!?]$/);
+    assert.doesNotMatch(meta.description, /…|\.{3}/);
+    assert.equal(meta.openGraph.description, meta.description);
+    assert.equal(meta.twitter.description, meta.description);
   }
 });

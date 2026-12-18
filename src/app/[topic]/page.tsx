@@ -12,6 +12,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { shareImage, pageMeta, breadcrumbSchema, SEO_YEAR, MAX_TITLE } from "@/lib/seo/seo";
+import { topicDescriptions } from "@/data/seo/topicDescriptions";
 import { getTopicFaqs } from "@/data/seo/topicFaqs";
 import TopicQuestionList from "./TopicQuestionList";
 import { DocClose, DocHero, LinkGrid } from "@/components/seo/DocParts";
@@ -35,12 +36,11 @@ export async function generateStaticParams() {
   }
 }
 
-/** Up to ~155 characters, the suffix only when it fits, cut at a word. */
-function metaDescription(text: string, suffix: string, max = 155): string {
+// Keep the optional practice note only when the complete introduction fits.
+function metaDescription(slug: string, text: string, suffix: string): string {
+  if (topicDescriptions[slug]) return topicDescriptions[slug];
   const base = text.replace(/\s+/g, " ").trim();
-  if (base.length + suffix.length <= max) return base + suffix;
-  if (base.length <= max) return base;
-  return base.slice(0, base.lastIndexOf(" ", max - 1)).replace(/[,;:.\s—-]+$/, "") + "…";
+  return base.length + suffix.length <= 155 ? base + suffix : base;
 }
 
 /**
@@ -73,9 +73,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMeta({
     image: shareImage("topic", topic.slug),
     title: topicTitle(topic.title),
-    // The hand-written description, never a slice of the mental model: cutting
-    // that at a fixed length left half-words in Google's snippet.
-    description: metaDescription(topic.description, suffix),
+    description: metaDescription(topic.slug, topic.description, suffix),
     path: `/${topic.slug}`,
     keywords: [
       `${topic.keyword} interview questions`,

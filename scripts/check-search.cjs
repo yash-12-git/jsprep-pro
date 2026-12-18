@@ -94,11 +94,15 @@ async function checkSearch(origin, expected = [], request = fetch) {
       const title = doc.querySelector("title")?.text.trim();
       assert.ok(title, "Missing title");
       assert.ok(title.length <= 70, "Title exceeds 70 characters");
+      assert.doesNotMatch(title, /(?:…|\.{3})(?: — JSPrep Pro)?$/, "Truncated title");
+      if (path.startsWith("/react-polyfill-questions/"))
+        assert.doesNotMatch(title, /^a /, "React title starts with a lowercase article");
       const descriptions = doc.querySelectorAll('meta[name="description"]');
       assert.equal(descriptions.length, 1, "Expected one meta description");
       const description = descriptions[0].getAttribute("content")?.trim();
       assert.ok(description, "Empty meta description");
       assert.ok(description.length <= 160, "Description exceeds 160 characters");
+      assert.doesNotMatch(description, /(?:…|\.{3})$/, "Truncated description");
       assert.equal(doc.querySelectorAll("h1").length, 1, "Expected one H1");
       for (const tag of doc.querySelectorAll(
         'meta[name="robots"],meta[name="googlebot"]',

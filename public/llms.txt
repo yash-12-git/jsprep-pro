@@ -101,33 +101,33 @@ Good answer to: "how to implement useState from scratch", "build useEffect from 
 
 ### State Management
 
-- [a Redux-like createStore](https://jsprep.pro/react-polyfill-questions/redux-createstore): Medium, 7 tests — takes its initial state from the reducer default; preloadedState wins over the reducer default; dispatch updates the state and returns the action; listeners see the new state
+- [Build a Redux-Style Store with createStore](https://jsprep.pro/react-polyfill-questions/redux-createstore): Medium, 7 tests — takes its initial state from the reducer default; preloadedState wins over the reducer default; dispatch updates the state and returns the action; listeners see the new state
 - [Redux applyMiddleware](https://jsprep.pro/react-polyfill-questions/redux-applymiddleware): Hard, 8 tests — compose applies functions right to left; compose() is identity and compose(f) is f; the first middleware sees the action first; a thunk dispatches through the whole chain
-- [a Zustand-like createStore](https://jsprep.pro/react-polyfill-questions/zustand-create): Medium, 9 tests — returns the initial state and selected slices; set merges a partial object and keeps other keys; set accepts an updater, and get returns the latest state; set creates a new state object
+- [Build a Zustand-Style Store in JavaScript](https://jsprep.pro/react-polyfill-questions/zustand-create): Medium, 9 tests — returns the initial state and selected slices; set merges a partial object and keeps other keys; set accepts an updater, and get returns the latest state; set creates a new state object
 - [createContext and useContext](https://jsprep.pro/react-polyfill-questions/createcontext-usecontext): Medium, 7 tests — returns the default value outside a Provider; returns the Provider value inside it; the innermost Provider wins; restores the outer value after a nested Provider
-- [a simple pub/sub (useSubscription pattern)](https://jsprep.pro/react-polyfill-questions/usesyncexternalstore): Easy, 7 tests — getSnapshot returns the initial value; publish updates the snapshot; listeners get (value, previousValue); the snapshot is updated before listeners run
+- [Build a React External Store for useSyncExternalStore](https://jsprep.pro/react-polyfill-questions/usesyncexternalstore): Easy, 7 tests — getSnapshot returns the initial value; publish updates the snapshot; listeners get (value, previousValue); the snapshot is updated before listeners run
 
 ### Component Patterns
 
-- [a Higher-Order Component (HOC)](https://jsprep.pro/react-polyfill-questions/higher-order-component): Easy, 7 tests — renders Loading... while loading; does not call the component while loading; renders the component when not loading; a missing isLoading means not loading
+- [Implement withLoading as a React Higher-Order Component](https://jsprep.pro/react-polyfill-questions/higher-order-component): Easy, 7 tests — renders Loading... while loading; does not call the component while loading; renders the component when not loading; a missing isLoading means not loading
 - [withErrorBoundary HOC](https://jsprep.pro/react-polyfill-questions/error-boundary-hoc): Medium, 6 tests — renders the component when nothing throws; renders the fallback with the error; passes the exact thrown value, even if it is not an Error; calls onError once with the error
-- [memoize for components (React.memo equivalent)](https://jsprep.pro/react-polyfill-questions/react-memo): Medium, 7 tests — shallowEqual compares own keys with Object.is; renders on the first call; skips the render when props are shallowly equal; returns the previous result object when skipping
-- [a render prop pattern (renderChildren)](https://jsprep.pro/react-polyfill-questions/render-props): Easy, 7 tests — passes data to children and returns its result; filter returns the matching items; sort returns a sorted copy; count returns the number of items
+- [Implement React.memo and Shallow Equality](https://jsprep.pro/react-polyfill-questions/react-memo): Medium, 7 tests — shallowEqual compares own keys with Object.is; renders on the first call; skips the render when props are shallowly equal; returns the previous result object when skipping
+- [Build a React DataProvider with Render Props](https://jsprep.pro/react-polyfill-questions/render-props): Easy, 7 tests — passes data to children and returns its result; filter returns the matching items; sort returns a sorted copy; count returns the number of items
 - [pipe for React component transforms](https://jsprep.pro/react-polyfill-questions/compose-hocs): Easy, 6 tests — applies HOCs left to right; works with one HOC; with no HOCs returns the component itself; applies three HOCs in order
 
 ### React Utilities
 
 - [createElement (JSX transform)](https://jsprep.pro/react-polyfill-questions/createelement): Easy, 8 tests — creates an element with type and props; a single child is stored directly; several children become an array, kept as given; no child arguments: keeps children from config
 - [cloneElement](https://jsprep.pro/react-polyfill-questions/cloneelement): Easy, 7 tests — merges config over the original props; keeps the type and returns a new element; does not mutate the original; keeps the original key and ref when not given
-- [a useDebounce hook](https://jsprep.pro/react-polyfill-questions/usedebounce): Medium, 8 tests — starts with the current value; does not change before the delay; updates delay ms after the last update; each update restarts the wait
+- [Implement the Logic Behind a React useDebounce Hook](https://jsprep.pro/react-polyfill-questions/usedebounce): Medium, 8 tests — starts with the current value; does not change before the delay; updates delay ms after the last update; each update restarts the wait
 - [batch updates](https://jsprep.pro/react-polyfill-questions/batch-updates): Medium, 8 tests — outside batch, every update notifies; batch notifies once; applies the updates in order; listeners see the final state
-- [a simple React Query-like useFetch](https://jsprep.pro/react-polyfill-questions/usefetch-cache): Medium, 7 tests — fetches on a miss; serves a hit from the cache; always returns a promise; concurrent requests share one fetch
+- [Build a Request Cache for a React useFetch Hook](https://jsprep.pro/react-polyfill-questions/usefetch-cache): Medium, 7 tests — fetches on a miss; serves a hit from the cache; always returns a promise; concurrent requests share one fetch
 - [useLocalStorage hook](https://jsprep.pro/react-polyfill-questions/uselocalstorage): Medium, 8 tests — uses initialValue when the key is missing; reads and parses a stored value; stored falsy values are kept; falls back to initialValue on invalid JSON
 
 ### Virtual DOM
 
-- [a Virtual DOM differ (basic reconciler)](https://jsprep.pro/react-polyfill-questions/virtual-dom-diff): Hard, 8 tests — identical trees give no patches; changed text is replaced at its path; changed props: only the changed keys; removed props are set to undefined
-- [a simple reconciler render function](https://jsprep.pro/react-polyfill-questions/virtual-dom-render): Medium, 9 tests — renders text; renders 0 as text; null, undefined and booleans render nothing; renders an element with attrs and nested children
+- [Implement a Virtual DOM Diff Algorithm in JavaScript](https://jsprep.pro/react-polyfill-questions/virtual-dom-diff): Hard, 8 tests — identical trees give no patches; changed text is replaced at its path; changed props: only the changed keys; removed props are set to undefined
+- [Build a Virtual DOM Renderer in JavaScript](https://jsprep.pro/react-polyfill-questions/virtual-dom-render): Medium, 9 tests — renders text; renders 0 as text; null, undefined and booleans render nothing; renders an element with attrs and nested children
 
 ## JavaScript Concept Hubs
 

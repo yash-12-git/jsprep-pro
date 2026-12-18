@@ -1,3 +1,4 @@
+import { blogTitles } from "@/data/seo/searchTitles";
 import { blogDescriptions } from "@/data/seo/blogDescriptions";
 import { Answers } from "@/components/seo/Answers";
 import type { Metadata } from "next";
@@ -45,7 +46,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     ...pageMeta({
       image: shareImage("blog", post.slug),
-      title: fitTitle(post.title),
+      title: blogTitles[post.slug] ?? fitTitle(post.title),
       description: blogDescriptions[post.slug] ?? post.excerpt,
       path: `/blog/${canonicalTrack}/${post.slug}`,
       keywords: post.keywords,
