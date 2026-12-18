@@ -15,6 +15,7 @@ export async function getServerTrack(): Promise<Track> {
 // Derives track from a URL slug without needing a cookie (safe for crawlers).
 // Topic slugs follow the pattern: {track}-{keyword}-interview-questions
 export function trackFromSlug(slug: string): Track {
+  if (slug.startsWith("system-design-")) return "system-design";
   if (slug.startsWith("react-")) return "react";
   if (slug.startsWith("typescript-")) return "typescript";
   return "javascript";

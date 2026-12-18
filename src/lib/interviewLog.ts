@@ -1,3 +1,5 @@
+import { recentDocs } from "./trackHistory";
+import type { Track } from "./tracks";
 /**
  * Real interviews the user has logged, under users/{uid}/interviewLogs.
  * Private to the owner, like sprints and mock interviews.
@@ -8,10 +10,6 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
   updateDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -30,7 +28,11 @@ export async function addInterviewLog(uid: string, log: InterviewLog) {
   return ref.id;
 }
 
-export async function updateLogOutcome(uid: string, id: string, outcome: string) {
+export async function updateLogOutcome(
+  uid: string,
+  id: string,
+  outcome: string,
+) {
   await updateDoc(doc(logs(uid), id), { outcome });
   forget(cacheKey(uid));
 }
@@ -41,9 +43,18 @@ export async function deleteInterviewLog(uid: string, id: string) {
 }
 
 /** Newest interview first. */
-export function getInterviewLogs(uid: string, count: number): Promise<SavedInterviewLog[]> {
-  return remember(`${cacheKey(uid)}${count}`, async () => {
-    const snap = await getDocs(query(logs(uid), orderBy("date", "desc"), limit(count)));
-    return snap.docs.map((d) => ({ ...(d.data() as InterviewLog), id: d.id }));
+export function getInterviewLogs(
+  uid: string,
+  count: number,
+  track?: Track,
+): Promise<SavedInterviewLog[]> {
+  return remember(`${cacheKey(uid)}${track ?? "all"}:${count}`, async () => {
+    const docs = await recentDocs(
+      collection(db, "users", uid, "interviewLogs"),
+      "date",
+      count,
+      track,
+    );
+    return docs.map((d) => ({ ...(d.data() as InterviewLog), id: d.id }));
   });
 }

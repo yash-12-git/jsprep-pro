@@ -4,20 +4,24 @@
  */
 
 import { getQuestions } from "@/lib/cachedQueries";
+import { practiceModes } from "./practiceModes";
 import { getServerTrack } from "@/lib/getServerTrack";
 import type { QuestionTotals } from "@/lib/readiness";
 
 export async function getQuestionTotals(): Promise<QuestionTotals> {
   const track = await getServerTrack();
   const [theory, output, debug, polyfill] = await Promise.all(
-    (["theory", "output", "debug", "polyfill"] as const).map((type) =>
-      getQuestions({ filters: { track, status: "published", type }, pageSize: 300 }).catch(
-        () => ({ questions: [] }),
-      ),
+    practiceModes.map(({ type }) =>
+      getQuestions({
+        filters: { track, status: "published", type },
+        pageSize: 300,
+      }),
     ),
   );
 
   return {
+    track,
+    theoryIds: theory.questions.map((q) => q.id),
     theoryTotal: theory.questions.length,
     outputTotal: output.questions.length,
     debugTotal: debug.questions.length,

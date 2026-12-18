@@ -33,15 +33,7 @@ import Link from "next/link";
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 
-interface Props {
-  theoryTotal: number;
-  outputTotal: number;
-  debugTotal: number;
-  polyfillTotal: number;
-  outputIds: string[];
-  debugIds: string[];
-  polyfillIds: string[];
-}
+type Props = import("@/lib/readiness").QuestionTotals;
 
 // ─── Motivational copy ────────────────────────────────────────────────────────
 
@@ -257,6 +249,7 @@ const MODES = [
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function HomeClient({
+  track, theoryIds,
   theoryTotal,
   outputTotal,
   debugTotal,
@@ -269,7 +262,7 @@ export default function HomeClient({
   const {
     masteredIds,
     solvedIds,
-    loading: progressLoading,
+    loading: progressLoading, failed: progressFailed,
   } = useUserProgress({
     uid: user?.uid ?? null,
   });
@@ -277,6 +270,7 @@ export default function HomeClient({
   // Stable, so readiness only recalculates when the data changes.
   const totals = useMemo(
     () => ({
+      track, theoryIds,
       theoryTotal,
       outputTotal,
       debugTotal,
@@ -285,14 +279,14 @@ export default function HomeClient({
       debugIds,
       polyfillIds,
     }),
-    [theoryTotal, outputTotal, debugTotal, polyfillTotal, outputIds, debugIds, polyfillIds],
+    [track, theoryIds, theoryTotal, outputTotal, debugTotal, polyfillTotal, outputIds, debugIds, polyfillIds],
   );
 
   // Compute per-mode "done" counts by cross-referencing solvedIds against
   // the question ID sets passed from the server.
   const solvedSet = useMemo(() => new Set(solvedIds), [solvedIds]);
 
-  const masteredCount = masteredIds.length;
+  const masteredCount = theoryIds.filter(id => masteredIds.includes(id)).length;
   const solvedOutputCount = useMemo(
     () => outputIds.filter((id) => solvedSet.has(id)).length,
     [outputIds, solvedSet],
@@ -386,7 +380,7 @@ export default function HomeClient({
         totals={totals}
         masteredIds={masteredIds}
         solvedIds={solvedIds}
-        progressLoading={progressLoading}
+        progressLoading={progressLoading || progressFailed}
       />
       <LastSprint />
       <ManageSubscription />
@@ -405,6 +399,7 @@ export default function HomeClient({
         <div css={ledger}>
           {MODES.map(({ href, label }, i) => {
             const { done, total, pct } = modeCounts[i];
+            if (!total) return null;
             return (
               <Link key={href} href={user ? href : "/auth"} css={ledgerRow}>
                 <span css={ledgerName}>{label}</span>

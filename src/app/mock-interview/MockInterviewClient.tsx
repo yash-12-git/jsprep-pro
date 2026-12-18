@@ -2,6 +2,7 @@
 // app/mock-interview/MockInterviewClient.tsx
 "use client";
 
+import { useTrack } from "@/contexts/TrackContext";
 import { AIRequestError, aiErrorMessage, postAI } from "@/lib/aiClient";
 import { useFocusMode } from "@/hooks/useFocusMode";
 import PaywallBanner from "@/components/ui/PaywallBanner/page";
@@ -479,6 +480,7 @@ function tryParse(raw: string): ScoreBreakdown | null {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function MockInterviewClient({ topics }: Props) {
+  const { track: subject } = useTrack();
   const { user, progress, loading } = useAuth();
   const router = useRouter();
 
@@ -669,6 +671,7 @@ export default function MockInterviewClient({ topics }: Props) {
     setSaving(true);
     try {
       await saveInterview(user.uid, {
+        track: subject,
         config: cfg,
         messages: msgs,
         scorecard: card,
@@ -785,8 +788,7 @@ export default function MockInterviewClient({ topics }: Props) {
             </button>
             {!progress?.isPro && (
               <p css={setupSub} style={{ marginTop: "0.75rem", textAlign: "center" }}>
-                Your free account includes one full mock interview. Pro has
-                unlimited.
+                Your free account includes one full mock interview. Pro includes more interviews within daily AI limits.
               </p>
             )}
           </div>
@@ -905,7 +907,7 @@ export default function MockInterviewClient({ topics }: Props) {
                 timedOut &&
                   `Time ran out, so this score is based on ${answered} of ${TOTAL_TURNS} answers.`,
                 !progress?.isPro &&
-                  "That was your free mock interview. Pro has unlimited interviews, so you can practise until you're ready.",
+                  "That was your free mock interview. Pro includes more interviews within daily AI limits.",
               ]
                 .filter(Boolean)
                 .join(" ") || undefined

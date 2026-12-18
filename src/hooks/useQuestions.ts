@@ -105,11 +105,9 @@ export function useQuestions({
 
 import {
   getAllProgress,
-  scheduleProgressWrite,
-  markSolved,
-  markRevealed,
+  saveProgress,
 } from "@/lib/questions";
-import { awardProgressXP, XP } from "@/lib/userProgress";
+
 import type { QuestionProgress } from "@/types/question";
 import { useTrack } from "@/contexts/TrackContext";
 
@@ -123,22 +121,33 @@ export function useUserProgress({ uid }: UseUserProgressOptions) {
   );
   const [loading, setLoading] = useState(true);
 
+  const [failed, setFailed] = useState(false);
+  const version = useRef(0);
   const load = useCallback(async () => {
+    const request = ++version.current;
     if (!uid) {
       setLoading(false);
       return;
     }
     try {
       const all = await getAllProgress(uid);
+      if (request !== version.current) return;
+      setFailed(false);
       setProgressMap(new Map(all.map((p) => [p.questionId, p])));
     } catch {
+      if (request === version.current) setFailed(true);
     } finally {
-      setLoading(false);
+      if (request === version.current) setLoading(false);
     }
   }, [uid]);
 
   useEffect(() => {
+    setProgressMap(new Map());
+    setLoading(true);
     load();
+    const reload = () => { void load(); };
+    window.addEventListener("jsprep-progress", reload);
+    return () => window.removeEventListener("jsprep-progress", reload);
   }, [load]);
 
   function getProgress(questionId: string): QuestionProgress | null {
@@ -176,18 +185,7 @@ export function useUserProgress({ uid }: UseUserProgressOptions) {
       } as QuestionProgress);
       return next;
     });
-    // Subcollection write — debounced
-    scheduleProgressWrite(uid, questionId, {
-      status: current ? "attempted" : "mastered",
-      ...(current ? {} : { masteredAt: new Date().toISOString() }),
-    });
-    // Root doc XP + masteredCount — fires immediately (not debounced, different doc)
-    // This is what powers the leaderboard weeklyXp and masteredCount fields.
-    awardProgressXP(
-      uid,
-      current ? 0 : XP.MASTER_QUESTION,
-      current ? -1 : 1,
-    ).catch(() => {});
+    await saveProgress(uid, questionId, { status: current ? "attempted" : "mastered" });
   }
 
   async function toggleBookmark(questionId: string) {
@@ -208,37 +206,17 @@ export function useUserProgress({ uid }: UseUserProgressOptions) {
       } as QuestionProgress);
       return next;
     });
-    // Debounced write — bookmark does NOT change the status field
-    scheduleProgressWrite(uid, questionId, { isBookmarked: !current });
+    await saveProgress(uid, questionId, { isBookmarked: !current });
   }
 
   async function recordSolved(questionId: string, score?: number) {
     if (!uid) return;
-    await markSolved(uid, questionId, score);
-    setProgressMap((prev) => {
-      const next = new Map(prev);
-      next.set(questionId, {
-        ...(prev.get(questionId) ?? { questionId, attempts: 0 }),
-        status: "solved",
-        score,
-      } as QuestionProgress);
-      return next;
-    });
-    // Award XP on the root doc so the leaderboard reflects this solve
-    awardProgressXP(uid, XP.SOLVE_OUTPUT, 0).catch(() => {});
+    await saveProgress(uid, questionId, { status: "solved", score });
   }
 
   async function recordRevealed(questionId: string) {
     if (!uid) return;
-    await markRevealed(uid, questionId);
-    setProgressMap((prev) => {
-      const next = new Map(prev);
-      next.set(questionId, {
-        ...(prev.get(questionId) ?? { questionId, attempts: 0 }),
-        status: "revealed",
-      } as QuestionProgress);
-      return next;
-    });
+    await saveProgress(uid, questionId, { status: "revealed" });
   }
 
   const masteredIds = [...progressMap.values()]
@@ -253,6 +231,7 @@ export function useUserProgress({ uid }: UseUserProgressOptions) {
 
   return {
     progressMap,
+    failed,
     loading,
     refresh: load,
     getProgress,

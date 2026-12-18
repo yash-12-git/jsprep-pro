@@ -84,7 +84,7 @@ export default function TopicQuestionList({ questions, topicSlug }: Props) {
                 recordRevealed={recordRevealed}
                 onPaywall={() =>
                   openPaywall(
-                    "You've used your 3 free AI code checks. Pro has no cap.",
+                    "You've used your 3 free AI code checks. Pro includes higher daily limits.",
                   )
                 }
               />

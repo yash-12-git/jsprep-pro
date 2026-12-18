@@ -1,21 +1,16 @@
+import { recentDocs } from "./trackHistory";
+import type { Track } from "./tracks";
 /**
  * Saved sprint results. A sprint finished while signed out is held in the
  * browser, then moved to the account the next time that browser signs in.
  */
 
-import {
-  collection,
-  doc,
-  getDocs,
-  limit,
-  orderBy,
-  query,
-  setDoc,
-} from "firebase/firestore";
+import { collection, doc, setDoc } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import { forget, remember } from "@/lib/sessionCache";
 
 export interface SavedSprint {
+  track?: Track;
   score: number;
   maxScore: number;
   accuracy: number;
@@ -72,26 +67,38 @@ export async function savePendingSprint(uid: string) {
 }
 
 /** The latest sprints where something was answered, newest first. */
-export function getRecentSprints(uid: string, count: number): Promise<SavedSprint[]> {
-  return remember(`sprints:${uid}:${count}`, () => readRecentSprints(uid, count));
+export function getRecentSprints(
+  uid: string,
+  count: number,
+  track?: Track,
+): Promise<SavedSprint[]> {
+  return remember(`sprints:${uid}:${track ?? "all"}:${count}`, () =>
+    readRecentSprints(uid, count, track),
+  );
 }
 
-async function readRecentSprints(uid: string, count: number): Promise<SavedSprint[]> {
+async function readRecentSprints(
+  uid: string,
+  count: number,
+  track?: Track,
+): Promise<SavedSprint[]> {
   // Read extra so empty sprints saved by older versions don't crowd out real ones.
-  const snap = await getDocs(
-    query(
-      collection(db, "users", uid, "sprints"),
-      orderBy("completedAt", "desc"),
-      limit(count * 3),
-    ),
+  const docs = await recentDocs(
+    collection(db, "users", uid, "sprints"),
+    "completedAt",
+    count * 3,
+    track,
   );
-  return snap.docs
+  return docs
     .map((d) => d.data() as SavedSprint)
     .filter((s) => !isEmptySprint(s))
     .slice(0, count);
 }
 
-export async function getLatestSprint(uid: string): Promise<SavedSprint | null> {
-  const [latest] = await getRecentSprints(uid, 1);
+export async function getLatestSprint(
+  uid: string,
+  track?: Track,
+): Promise<SavedSprint | null> {
+  const [latest] = await getRecentSprints(uid, 1, track);
   return latest ?? null;
 }

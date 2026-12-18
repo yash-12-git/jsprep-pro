@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getQuestions } from "@/lib/cachedQueries";
+import { getPublishedTheory } from "@/lib/cachedQueries";
 import Link from "next/link";
 import { DocClose, DocHero, DocSection, LinkGrid } from "@/components/seo/DocParts";
 import {
@@ -32,20 +32,14 @@ function toSlug(text: string): string {
 export const revalidate = 3600;
 
 export async function generateStaticParams() {
-  const { questions } = await getQuestions({
-    filters: { status: "published", type: "theory" },
-    pageSize: 300,
-  });
+  const questions = await getPublishedTheory();
   const cats = [...new Set(questions.map((q: any) => q.category))];
   return cats.map((cat: string) => ({ slug: catToSlug(cat) }));
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const { questions: qs } = await getQuestions({
-    filters: { status: "published", type: "theory" },
-    pageSize: 300,
-  });
+  const qs = await getPublishedTheory();
   const cats = [...new Set(qs.map((q: any) => q.category))];
   const cat = cats.find((c: string) => catToSlug(c) === slug);
   if (!cat) return {};
@@ -63,10 +57,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function CategoryQuestionsPage({ params }: Props) {
   const { slug } = await params;
-  const { questions: allTheory } = await getQuestions({
-    filters: { status: "published", type: "theory" },
-    pageSize: 300,
-  });
+  const allTheory = await getPublishedTheory();
 
   const theoryCats = [...new Set(allTheory.map((q: any) => q.category))];
   const cat = theoryCats.find((c: string) => catToSlug(c) === slug);
@@ -81,12 +72,11 @@ export default async function CategoryQuestionsPage({ params }: Props) {
 
   const faqItems = catQuestions.map((q) => ({
     question: q.title,
-    answer: (q.answer ?? "")
-      .replace(/<[^>]*>/g, "")
+    answer: escapeCodeTags(q.answer ?? "")
+      .replace(/<[^>]*>/g, " ")
       .replace(/\s+/g, " ")
-      .trim()
-      .slice(0, 300),
-  }));
+      .trim(),
+  })).filter(item => item.answer);
 
   // Semantic diff badge — uses C tokens
   const diffBadge = (difficulty: string) => {

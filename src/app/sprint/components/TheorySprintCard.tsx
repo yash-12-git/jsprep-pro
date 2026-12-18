@@ -27,9 +27,14 @@ interface EvalResult {
   betterAnswer: string;
 }
 interface Props {
+  balance: number | null;
+  initialAnswer: string;
+  signedIn: boolean;
+  onSignIn: (draft: string) => void;
   q: Question;
   questionNumber: number;
   totalQuestions: number;
+  onGrade: (outcome: SprintOutcome, aiScore?: number) => void;
   onComplete: (outcome: SprintOutcome, aiScore?: number) => void;
 }
 
@@ -158,8 +163,7 @@ const submitBtn = (active: boolean) => css`
   ${active && "&:hover { opacity: 0.88; }"}
 `;
 
-const evalWrap = css`
-`;
+const evalWrap = css``;
 
 const scoreCard = css`
   display: flex;
@@ -300,7 +304,12 @@ const skipBtn = css`
   background: transparent;
   border: 1px solid ${C.border};
   color: ${C.muted};
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease, transform 0.12s ease;
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    opacity 0.12s ease,
+    transform 0.12s ease;
   &:hover {
     border-color: ${C.borderStrong};
     color: ${C.text};
@@ -386,12 +395,24 @@ const DIFF_META: Record<
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function TheorySprintCard({ q, onComplete }: Props) {
+export default function TheorySprintCard({
+  q,
+  onComplete,
+  onGrade,
+  signedIn,
+  initialAnswer,
+  onSignIn,
+  balance,
+}: Props) {
   const answerRef = useDesktopAutoFocus<HTMLTextAreaElement>();
   const [phase, setPhase] = useState<
     "read" | "answering" | "evaluating" | "failed" | "done"
-  >("read");
-  const [userAnswer, setUserAnswer] = useState("");
+  >(initialAnswer ? "answering" : "read");
+  const [userAnswer, setUserAnswer] = useState(initialAnswer);
+  const [comparing, setComparing] = useState(false);
+  const reference = q.answer
+    ?.replace(/<\/?(?:p|strong|em|code|pre|br|ul|ol|li)\b[^>]*>/gi, " ")
+    .trim();
   const [result, setResult] = useState<EvalResult | null>(null);
   // Set when the answer can't be scored for a reason retrying won't fix:
   // signed out, free AI scorings used up, or today's limit reached.
@@ -405,7 +426,11 @@ export default function TheorySprintCard({ q, onComplete }: Props) {
   const dm = DIFF_META[q.difficulty] ?? DIFF_META.core;
 
   async function evaluate() {
-    if (!userAnswer.trim()) return;
+    if (!userAnswer.trim() || phase === "evaluating" || comparing) return;
+    if (!signedIn || blocked || balance === 0) {
+      setComparing(true);
+      return;
+    }
     setPhase("evaluating");
     try {
       const data = await postAI({
@@ -413,10 +438,7 @@ export default function TheorySprintCard({ q, onComplete }: Props) {
         messages: [{ role: "user", content: userAnswer }],
         context: {
           question: q.title,
-          idealAnswer: (q.answer ?? "")
-            .replace(/<[^>]*>/g, "")
-            .replace(/\s+/g, " ")
-            .trim(),
+          idealAnswer: reference ?? "",
         },
       });
       const parsed = JSON.parse(
@@ -425,15 +447,24 @@ export default function TheorySprintCard({ q, onComplete }: Props) {
       if (typeof parsed.score !== "number") {
         throw new Error("AI reply has no score");
       }
+      onGrade(parsed.score >= 7 ? "correct" : "attempted", parsed.score);
       setResult(parsed);
       setPhase("done");
     } catch (err) {
       const status = err instanceof AIRequestError ? err.status : 0;
       const reason =
         status === 401
-          ? { message: aiErrorMessage(err), href: "/auth?next=/sprint", label: "Create a free account" }
+          ? {
+              message: aiErrorMessage(err),
+              href: "/auth?next=/sprint",
+              label: "Create a free account",
+            }
           : status === 402
-            ? { message: aiErrorMessage(err), href: "/#pricing", label: "See Pro" }
+            ? {
+                message: aiErrorMessage(err),
+                href: "/#pricing",
+                label: "See Pro",
+              }
             : status === 429
               ? { message: aiErrorMessage(err) }
               : null;
@@ -471,18 +502,69 @@ export default function TheorySprintCard({ q, onComplete }: Props) {
             <Zap size={12} /> Answer as you would in an interview
           </div>
 
-          {phase !== "done" ? (
+          {phase === "answering" && !comparing && (
+            <p>
+              {signedIn ? (
+                balance === null ? (
+                  "AI scoring depends on your remaining allowance."
+                ) : (
+                  balance + " AI scores available. You can also self-assess."
+                )
+              ) : (
+                <>
+                  Self-assessment is free.{" "}
+                  <button className="link" onClick={() => onSignIn(userAnswer)}>
+                    Sign in for AI grading and resume
+                  </button>
+                </>
+              )}
+            </p>
+          )}
+          {comparing ? (
+            <div css={evalWrap}>
+              <strong>Your answer</strong>
+              <p>{userAnswer}</p>
+              <strong>Reference answer</strong>
+              <p>{reference || "No reference available."}</p>
+              <p>
+                Self-assessment · Did you explain the main idea, how it works
+                and an example or limitation?
+              </p>
+              {reference ? (
+                <>
+                  <button css={nextBtn} onClick={() => onComplete("correct")}>
+                    Yes, I covered it
+                  </button>
+                  <button css={skipBtn} onClick={() => onComplete("attempted")}>
+                    I missed something
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => onComplete("unscored")}>
+                  Continue without scoring
+                </button>
+              )}
+            </div>
+          ) : phase !== "done" ? (
             <>
-              {phase === "failed" && (
+              {phase === "failed" && !comparing && (
                 <div css={evalError} role="alert">
                   {blocked ? (
                     <>
-                      {blocked.message} This answer won&apos;t count against
-                      your result.
+                      {blocked.message} You can still compare your answer.
                       {blocked.href && (
                         <>
                           {" "}
-                          <Link href={blocked.href} className="link">
+                          <Link
+                            onClick={(e) => {
+                              if (blocked.href?.startsWith("/auth")) {
+                                e.preventDefault();
+                                onSignIn(userAnswer);
+                              }
+                            }}
+                            href={blocked.href}
+                            className="link"
+                          >
                             {blocked.label}
                           </Link>
                         </>
@@ -504,7 +586,16 @@ export default function TheorySprintCard({ q, onComplete }: Props) {
                   if (e.key === "Enter" && e.metaKey) evaluate();
                 }}
               />
-              {!(phase === "failed" && blocked) && (
+              {signedIn && phase !== "evaluating" && (
+                <button
+                  css={skipBtn}
+                  disabled={!userAnswer.trim()}
+                  onClick={() => setComparing(true)}
+                >
+                  Compare with reference
+                </button>
+              )}
+              {balance !== 0 && !(phase === "failed" && blocked) && (
                 <div
                   style={{
                     display: "flex",
@@ -513,7 +604,9 @@ export default function TheorySprintCard({ q, onComplete }: Props) {
                   }}
                 >
                   <button
-                    css={submitBtn(!!userAnswer.trim() && phase !== "evaluating")}
+                    css={submitBtn(
+                      !!userAnswer.trim() && phase !== "evaluating",
+                    )}
                     onClick={evaluate}
                     disabled={!userAnswer.trim() || phase === "evaluating"}
                   >
@@ -528,7 +621,11 @@ export default function TheorySprintCard({ q, onComplete }: Props) {
                     ) : phase === "failed" ? (
                       <>Try again</>
                     ) : (
-                      <>Submit Answer</>
+                      <>
+                        {signedIn
+                          ? "Submit for AI scoring"
+                          : "Compare with reference"}
+                      </>
                     )}
                   </button>
                   <span style={{ fontSize: "0.75rem", color: C.muted }}>
@@ -638,12 +735,12 @@ export default function TheorySprintCard({ q, onComplete }: Props) {
             </button>
           </>
         )}
-        {phase === "answering" && (
+        {phase === "answering" && !comparing && (
           <button css={skipBtn} onClick={() => onComplete("skipped")}>
             Skip question
           </button>
         )}
-        {phase === "failed" && (
+        {phase === "failed" && !comparing && (
           <button css={skipBtn} onClick={() => onComplete("unscored")}>
             Continue without a score
           </button>

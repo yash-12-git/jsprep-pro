@@ -44,22 +44,19 @@ export default function TrackSwitcher() {
     if (!TRACK_MAP[id]?.available) return;
     setTrack(id);
 
-    if (
-    pathname === "/react-interview-cheatsheet" ||
-    pathname === "/javascript-interview-cheatsheet"
-  ) {
-    router.push(`/${id}-interview-cheatsheet`);
-    return;
-  }
-
-  // 👉 Case 3: interview questions (hardcoded)
-   if (
-    pathname === "/react-interview-questions" ||
-    pathname === "/javascript-interview-questions"
-  ) {
-    router.push(`/${id}-interview-questions`);
-    return;
-  }
+    setOpen(false);
+    if (pathname === "/sprint") {
+      router.replace("/sprint?track=" + id);
+      return;
+    }
+    if (pathname.endsWith("-interview-cheatsheet")) {
+      router.push(id === "javascript" || id === "react" ? "/" + id + "-interview-cheatsheet" : TRACK_MAP[id].questionsPage);
+      return;
+    }
+    if (Object.values(TRACK_MAP).some(t => t.questionsPage === pathname)) {
+      router.push(TRACK_MAP[id].questionsPage);
+      return;
+    }
 
     const navigable = TRACK_NAVIGABLE_PATTERNS.find((p) =>
       p.pattern.test(pathname),

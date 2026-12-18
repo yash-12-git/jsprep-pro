@@ -1,3 +1,5 @@
+import { recentDocs } from "./trackHistory";
+import type { Track } from "./tracks";
 /**
  * Saved mock interviews. Each finished interview stores its config, the
  * transcript and the AI scorecard under users/{uid}/interviews.
@@ -6,10 +8,6 @@
 import {
   addDoc,
   collection,
-  getDocs,
-  limit,
-  orderBy,
-  query,
   serverTimestamp,
   Timestamp,
 } from "firebase/firestore";
@@ -22,6 +20,7 @@ import type {
 } from "@/app/mock-interview/MockInterviewClient";
 
 export interface SavedInterview {
+  track?: Track;
   id: string;
   config: SetupConfig;
   messages: Message[];
@@ -37,9 +36,13 @@ export interface SavedInterview {
  * the study plan and the dashboard.
  */
 export function isUnscored(card: ScoreBreakdown) {
-  return [card.overall, card.concepts, card.problemSolving, card.communication, card.depth].every(
-    (s) => !s,
-  );
+  return [
+    card.overall,
+    card.concepts,
+    card.problemSolving,
+    card.communication,
+    card.depth,
+  ].every((s) => !s);
 }
 
 export async function saveInterview(
@@ -54,22 +57,28 @@ export async function saveInterview(
   return ref;
 }
 
-export function getRecentInterviews(uid: string, count: number): Promise<SavedInterview[]> {
-  return remember(`interviews:${uid}:${count}`, () => readRecentInterviews(uid, count));
+export function getRecentInterviews(
+  uid: string,
+  count: number,
+  track?: Track,
+): Promise<SavedInterview[]> {
+  return remember(`interviews:${uid}:${track ?? "all"}:${count}`, () =>
+    readRecentInterviews(uid, count, track),
+  );
 }
 
 async function readRecentInterviews(
   uid: string,
   count: number,
+  track?: Track,
 ): Promise<SavedInterview[]> {
-  const snap = await getDocs(
-    query(
-      collection(db, "users", uid, "interviews"),
-      orderBy("createdAt", "desc"),
-      limit(count),
-    ),
+  const docs = await recentDocs(
+    collection(db, "users", uid, "interviews"),
+    "createdAt",
+    count,
+    track,
   );
-  return snap.docs.map((d) => {
+  return docs.map((d) => {
     const data = d.data();
     return {
       ...(data as Omit<SavedInterview, "id" | "createdAt">),

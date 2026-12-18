@@ -89,7 +89,7 @@ export default function DebugLabClientPage({
       <>
         {showPaywall && (
           <PaywallBanner
-            reason="You've used your 3 free AI code checks. Pro has no cap."
+            reason="You've used your 3 free AI code checks. Pro includes higher daily limits."
             onClose={() => setShowPaywall(false)}
           />
         )}

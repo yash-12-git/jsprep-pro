@@ -109,7 +109,7 @@ export function useUpgrade({
 
   const handleUpgrade = useCallback(async () => {
     if (!user) {
-      window.location.href = `/auth?next=${encodeURIComponent(window.location.pathname)}`;
+      window.location.href = "/auth?next=%2Fpricing%23pro";
       return;
     }
 

@@ -16,8 +16,9 @@ import { C, RADIUS } from "@/styles/tokens";
 import { Question } from "@/types/question";
 
 export default function AnalyticsClientPage({
-  allQuestions,
+  allQuestions, subject,
 }: {
+  subject: import("@/lib/tracks").Track;
   allQuestions: {
     theory: Question[];
     output: Question[];
@@ -46,18 +47,18 @@ export default function AnalyticsClientPage({
     if (!user) return;
     setSprintsLoading(true);
     // Only sprints where something was answered.
-    getRecentSprints(user.uid, 10)
+    getRecentSprints(user.uid, 10, subject)
       .then(setSprints)
       .catch(() => setSprints([]))
       .finally(() => setSprintsLoading(false));
-  }, [user]);
+  }, [user, subject]);
 
   useEffect(() => {
     if (!authLoading && !user) router.push("/auth?next=/analytics");
   }, [user, authLoading, router]);
 
   // ── Counts ────────────────────────────────────────────────────────────────
-  const masteredCount = masteredIds.length;
+  const masteredCount = theoryQs.filter(q => masteredIds.includes(q.id)).length;
   const solvedOutputCount = outputQs.filter((q) =>
     solvedIds.includes(q.id),
   ).length;

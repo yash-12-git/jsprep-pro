@@ -33,59 +33,7 @@ const CodeConsole = dynamic(
   { ssr: false },
 );
 
-const ERROR_PATTERNS = [
-  "ReferenceError",
-  "TypeError",
-  "SyntaxError",
-  "RangeError",
-  "Cannot access",
-  "is not defined",
-  "Cannot read propert",
-  "is not a function",
-  "Maximum call stack",
-  "Assignment to constant",
-];
-
-const ERROR_CONCEPT_KEYWORDS: Record<string, string[]> = {
-  ReferenceError: [
-    "referenceerror",
-    "reference error",
-    "not defined",
-    "tdz",
-    "temporal",
-    "hoisting",
-  ],
-  "Cannot access": [
-    "tdz",
-    "temporal dead zone",
-    "referenceerror",
-    "before initialization",
-    "let",
-    "const",
-    "hoisting",
-    "block",
-  ],
-  TypeError: [
-    "typeerror",
-    "type error",
-    "not a function",
-    "cannot read",
-    "undefined",
-    "null",
-  ],
-  "is not defined": ["referenceerror", "not defined", "undeclared", "hoisting"],
-  SyntaxError: ["syntaxerror", "syntax error", "invalid", "unexpected"],
-  "is not a function": ["typeerror", "not a function", "undefined"],
-  "Cannot read propert": ["typeerror", "null", "undefined", "cannot read"],
-  "Maximum call stack": [
-    "stack overflow",
-    "infinite",
-    "recursion",
-    "call stack",
-    "rangeerror",
-  ],
-  "Assignment to constant": ["typeerror", "const", "constant", "reassign"],
-};
+import { ERROR_PATTERNS, matchesOutput } from "@/lib/outputMatch";
 
 type AnswerState = "idle" | "correct" | "wrong" | "revealed";
 
@@ -132,21 +80,11 @@ export default function OutputCard({
           ? "wrong"
           : "idle";
 
-  const originalExpectedOut = q.expectedOutput ?? q.answer ?? "";
+  const originalExpectedOut = q.expectedOutput || q.answer || "";
   const isErrorQuestion = ERROR_PATTERNS.some((p) =>
     originalExpectedOut.includes(p),
   );
   const ds = S.DIFF_STYLE[q.difficulty] ?? S.DIFF_STYLE.core;
-
-  function conceptMatches(userAnswer: string): boolean {
-    const ua = userAnswer.toLowerCase();
-    for (const [pattern, keywords] of Object.entries(ERROR_CONCEPT_KEYWORDS)) {
-      if (originalExpectedOut.includes(pattern)) {
-        if (keywords.some((k) => ua.includes(k))) return true;
-      }
-    }
-    return false;
-  }
 
   const handleRun = useCallback(async () => {
     setRunning(true);
@@ -169,12 +107,7 @@ export default function OutputCard({
   }, [editedCode]);
 
   async function checkAnswer() {
-    const ua = answer.toLowerCase().trim();
-    const correct = originalExpectedOut.toLowerCase().trim();
-    const match =
-      ua === correct ||
-      ua.split("\n").join(",") === correct.split("\n").join(",") ||
-      (isErrorQuestion && conceptMatches(answer));
+    const match = matchesOutput(answer, originalExpectedOut);
     track("practice_answered", {
       question_type: "output",
       track: q.track,
@@ -409,7 +342,7 @@ export default function OutputCard({
                           color: C.muted,
                         }}
                       >
-                        describe the error type or behaviour
+                        enter the error name or exact output
                       </span>
                     </>
                   ) : (
@@ -440,7 +373,7 @@ export default function OutputCard({
                   disabled={state === "correct"}
                   placeholder={
                     isErrorQuestion
-                      ? 'e.g. "ReferenceError, x is in the TDZ before initialization"'
+                      ? 'e.g. "ReferenceError"'
                       : "Type the expected output...\nOne value per line"
                   }
                   rows={

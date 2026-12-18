@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import ProCTA from "@/components/home/ProCTA";
 import Link from "next/link";
-import { pageMeta } from "@/lib/seo/seo";
+import { pageMeta, softwareSchema } from "@/lib/seo/seo";
 import { headers } from "next/headers";
 import { getBilledPricing } from "@/lib/pricing";
 import { FREE_F, proFeatures } from "@/data/homepageStaticData";
@@ -25,9 +26,10 @@ export default async function PricingPage() {
   return (
     <LegalPage
       title="Pricing"
-      lede="Every question is free, no card needed. Upgrade for AI feedback on every answer, unlimited mock interviews and your full study plan."
+      lede="Every question is free, no card needed. Upgrade for more AI feedback, mock interviews and your full study plan."
       showUpdated={false}
     >
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: softwareSchema(PRO) }} />
       <h2>Free: {PRO.isFree}</h2>
       <ul>
         {FREE_F.map((f) => (
@@ -35,7 +37,7 @@ export default async function PricingPage() {
         ))}
       </ul>
 
-      <h2>Pro: {PRO.label}</h2>
+      <h2 id="pro">Pro: {PRO.label}</h2>
       <ul>
         {proFeatures.map((f) => (
           <li key={f}>{f}</li>
@@ -50,9 +52,7 @@ export default async function PricingPage() {
       </p>
 
       <div className="doc-actions">
-        <Link className="btn btn--primary" href="/#pricing">
-          Get started
-        </Link>
+        <ProCTA />
       </div>
     </LegalPage>
   );

@@ -42,7 +42,7 @@ import { useTrack } from "@/contexts/TrackContext";
 
 // ─── Navigation Data ───────────────────────────────────────────────────────────
 
-const PRACTICE_LINKS = [
+const practiceLinks = [
   {
     href: "/theory",
     label: "Concepts",
@@ -147,6 +147,19 @@ export default function Navbar() {
   const { isDark, toggleTheme } = useTheme();
   const { track } = useTrack();
   const path = usePathname();
+  const [inventory, setInventory] = useState<{ track: string; paths: string[] }>();
+  useEffect(() => {
+    if (!user) return;
+    const controller = new AbortController();
+    fetch("/api/practice-modes", { signal: controller.signal })
+      .then(r => r.ok ? r.json() : undefined)
+      .then(setInventory)
+      .catch(() => { /* Direct practice links handle unavailable content. */ });
+    return () => controller.abort();
+  }, [track, user]);
+  const PRACTICE_LINKS = inventory?.track === track
+    ? practiceLinks.filter(link => inventory.paths.includes(link.href)) : practiceLinks;
+
 
   const [open, setOpen] = useState<"learn" | "practice" | "ai" | "user" | null>(
     null,

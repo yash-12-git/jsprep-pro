@@ -10,6 +10,9 @@ import type { NextRequest } from "next/server";
 import { decodeIdToken, getAdminDb } from "@/lib/firebaseAdmin";
 import { hasActivePromo } from "@/lib/promoPro";
 
+import { DAILY_AI_LIMITS, reserve, settle, remainingUses } from "./allowances";
+export { DAILY_AI_LIMITS, FREE_LIFETIME_LIMITS } from "./allowances";
+
 export type AITier = "anon" | "free" | "pro";
 
 export interface AICaller {
@@ -17,14 +20,6 @@ export interface AICaller {
   /** Identifies this caller's daily usage counter. */
   key: string;
 }
-
-// Each AI request counts as one, including every turn of a mock interview
-// (10 turns plus the scorecard).
-export const DAILY_AI_LIMITS: Record<AITier, number> = {
-  anon: 20,
-  free: 30,
-  pro: 300,
-};
 
 const USAGE_COL = "aiUsage";
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -59,7 +54,8 @@ function hasActivePro(
 // small IPv4 space. The admin private key is already a required server secret.
 function anonymousKey(req: NextRequest) {
   // Vercel overwrites this header, so clients can't choose their own IP here.
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
+  const ip =
+    req.headers.get("x-forwarded-for")?.split(",")[0].trim() ?? "unknown";
   const hash = crypto
     .createHmac("sha256", process.env.FIREBASE_ADMIN_PRIVATE_KEY ?? "")
     .update(ip)
@@ -71,7 +67,9 @@ function anonymousKey(req: NextRequest) {
  * Returns null when an Authorization header was sent but is invalid, so an
  * expired or forged token is rejected instead of being treated as anonymous.
  */
-export async function resolveAICaller(req: NextRequest): Promise<AICaller | null> {
+export async function resolveAICaller(
+  req: NextRequest,
+): Promise<AICaller | null> {
   const header = req.headers.get("authorization");
   if (!header) return { tier: "anon", key: anonymousKey(req) };
 
@@ -89,26 +87,11 @@ export async function resolveAICaller(req: NextRequest): Promise<AICaller | null
   return { tier: hasActivePro(snap.data(), ent.data()) ? "pro" : "free", key };
 }
 
-// What a free account gets of each AI feature, once, ever: a taste before
-// paying, since each use is a paid model call. Counted in the `_allowances`
-// doc, which never expires. Pro has no per-feature limit.
-export const FREE_LIFETIME_LIMITS: Partial<Record<string, number>> = {
-  evaluate: 3, // AI scoring of written answers
-  qa: 3, // AI tutor
-  debugcheck: 3, // AI code checker
-};
-const FREE_STUDY_PLAN_EVERY_MS = 7 * DAY_MS;
-
-/**
- * - `ok`: counted.
- * - `daily`: today's total is used up.
- * - `upgrade`: the free allowance for this feature is used up.
- */
 export type QuotaResult = "ok" | "daily" | "upgrade";
 
 /**
  * Counts one request against today's limit (UTC) and, for free accounts, the
- * feature's lifetime allowance. Runs in a transaction so parallel requests can't
+ * reserves the feature allowance until the provider returns. Runs in a transaction so parallel requests can't
  * overshoot. `expiresAt` lets a Firestore TTL policy clean up daily counters;
  * the `_allowances` doc (lifetime feature uses, study plan week, mock trial)
  * is kept.
@@ -119,7 +102,8 @@ export type QuotaResult = "ok" | "daily" | "upgrade";
 export async function consumeAIQuota(
   caller: AICaller,
   type: string,
-  opensMockInterview = false,
+  opensMockInterview: boolean,
+  requestId: string,
 ): Promise<QuotaResult> {
   const now = new Date();
   const day = now.toISOString().slice(0, 10);
@@ -141,36 +125,48 @@ export async function consumeAIQuota(
       count: count + 1,
       expiresAt: new Date(now.getTime() + 2 * DAY_MS),
     };
-    let allowUpdate: Record<string, unknown> | null = null;
-
-    if (metered) {
-      const allow = allowSnap?.data() ?? {};
-      const featureLimit = FREE_LIFETIME_LIMITS[type];
-      if (featureLimit !== undefined) {
-        const field = `used_${type}`;
-        const featureCount: number = allow[field] ?? 0;
-        if (featureCount >= featureLimit) return "upgrade";
-        allowUpdate = { [field]: featureCount + 1 };
-      }
-      if (type === "studyplan") {
-        const last = allow.studyPlanAt ? Date.parse(allow.studyPlanAt) : 0;
-        if (now.getTime() - last < FREE_STUDY_PLAN_EVERY_MS) return "upgrade";
-        allowUpdate = { studyPlanAt: now.toISOString() };
-      }
-      if (type === "mock") {
-        if (opensMockInterview) {
-          if (allow.mockTrialAt) return "upgrade";
-          allowUpdate = { mockTrialAt: now.toISOString() };
-        } else {
-          // Turns of the one trial interview, which lasts well under a day.
-          const began = allow.mockTrialAt ? Date.parse(allow.mockTrialAt) : 0;
-          if (now.getTime() - began > DAY_MS) return "upgrade";
-        }
-      }
-    }
+    const allowUpdate = metered
+      ? reserve(
+          allowSnap?.data() ?? {},
+          type,
+          opensMockInterview,
+          requestId,
+          Date.now(),
+        )
+      : null;
+    if (allowUpdate === "upgrade") return "upgrade";
 
     tx.set(dayRef, dayUpdate, { merge: true });
     if (allowUpdate) tx.set(allowRef, allowUpdate, { merge: true });
     return "ok";
   });
+}
+
+export async function settleQuota(
+  caller: AICaller,
+  id: string,
+  delivered: boolean,
+) {
+  const db = getAdminDb();
+  const ref = db.collection(USAGE_COL).doc(caller.key + "_allowances");
+  await db.runTransaction(async (tx) => {
+    const data = (await tx.get(ref)).data() ?? {};
+    const patch = settle(data, id, delivered, Date.now());
+    if (patch) tx.set(ref, patch, { merge: true });
+  });
+}
+
+export async function scoringBalance(caller: AICaller) {
+  const usage = getAdminDb().collection(USAGE_COL);
+  const [allow, day] = await Promise.all([
+    usage.doc(caller.key + "_allowances").get(),
+    usage.doc(caller.key + "_" + new Date().toISOString().slice(0, 10)).get(),
+  ]);
+  const daily = Math.max(
+    0,
+    DAILY_AI_LIMITS[caller.tier] - (day.data()?.count ?? 0),
+  );
+  return caller.tier === "free"
+    ? Math.min(daily, remainingUses(allow.data() ?? {}, "evaluate", Date.now()))
+    : daily;
 }

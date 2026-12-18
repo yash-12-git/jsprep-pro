@@ -1,3 +1,5 @@
+import { Answers } from "@/components/seo/Answers";
+import { TopicExample } from "@/components/seo/TopicExample";
 import { notFound } from "next/navigation";
 import {
   getBlogPostsForTopic,
@@ -9,8 +11,8 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import { pageMeta, faqSchema, breadcrumbSchema, SEO_YEAR, MAX_TITLE } from "@/lib/seo/seo";
-import { getTopicFaqs, TOPIC_FAQS } from "@/data/seo/topicFaqs";
+import { shareImage, pageMeta, breadcrumbSchema, SEO_YEAR, MAX_TITLE } from "@/lib/seo/seo";
+import { getTopicFaqs } from "@/data/seo/topicFaqs";
 import TopicQuestionList from "./TopicQuestionList";
 import { DocClose, DocHero, LinkGrid } from "@/components/seo/DocParts";
 import { trackFromSlug } from "@/lib/getServerTrack";
@@ -69,6 +71,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     ? " Code examples, common mistakes and interview Q&As."
     : " Practise with AI feedback.";
   return pageMeta({
+    image: shareImage("topic", topic.slug),
     title: topicTitle(topic.title),
     // The hand-written description, never a slice of the mental model: cutting
     // that at a fixed length left half-words in Google's snippet.
@@ -104,10 +107,9 @@ export default async function TopicPage({ params }: Props) {
 
   const hasConceptHub = !!(topic.mentalModel || topic.deepDive);
 
-  const dedicatedFaqs = getTopicFaqs(topic.slug, topic.track) ?? [];
-  const faqItems = dedicatedFaqs.length > 0 ? faqSchema(dedicatedFaqs) : null;
-
+  const dedicatedFaqs = getTopicFaqs(topic.slug, track);
   const tocItems = [
+    dedicatedFaqs.length && {id: "answers", label: "Quick answers"},
     hasConceptHub &&
       topic.mentalModel && { id: "concept", label: "The Mental Model" },
     hasConceptHub &&
@@ -143,14 +145,6 @@ export default async function TopicPage({ params }: Props) {
           ]),
         }}
       />
-      {faqItems && (
-        <script
-          key="faq-schema"
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: faqItems }}
-        />
-      )}
-
       <main className="doc">
         <DocHero
           crumbs={
@@ -192,6 +186,9 @@ export default async function TopicPage({ params }: Props) {
           )}
 
           <div className="doc-split__main">
+            <Answers items={dedicatedFaqs} lead>
+              <TopicExample slug={topic.slug} />
+            </Answers>
             {/* ━━━━━ CONCEPT HUB ━━━━━ */}
             {topic.mentalModel && (
               <section className="doc-block" id="concept">

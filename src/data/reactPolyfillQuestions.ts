@@ -101,7 +101,9 @@ function resetCursor() { cursor = 0; }`,
     tests: `${HOOK_TEST_HELPERS}
 test('returns the initial value on the first render', () => {
   fresh();
-  const [count] = render(() => useState(0));
+  const result = render(() => useState(0));
+  if (!Array.isArray(result)) throw new Error("Expected [state, setState], received " + String(result));
+  const [count] = result;
   expectEqual(count, 0);
 });
 test('the next render returns the value passed to setState', () => {

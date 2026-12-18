@@ -1,6 +1,7 @@
 /** @jsxImportSource @emotion/react */
 "use client";
 
+import { matchesOutput } from "@/lib/outputMatch";
 import { css, keyframes } from "@emotion/react";
 import { useState } from "react";
 import { useDesktopAutoFocus } from "@/hooks/useDesktopAutoFocus";
@@ -216,11 +217,12 @@ const nextBtn = css`
 
 interface Props {
   q: Question;
+  onGrade: (outcome: SprintOutcome, aiScore?: number) => void;
   onComplete: (outcome: SprintOutcome) => void;
 }
 
 
-export default function OutputSprintCard({ q, onComplete }: Props) {
+export default function OutputSprintCard({ q, onComplete, onGrade }: Props) {
   const answerRef = useDesktopAutoFocus<HTMLTextAreaElement>();
   const [userAnswer, setUserAnswer] = useState("");
   const [checked, setChecked] = useState(false);
@@ -231,15 +233,14 @@ export default function OutputSprintCard({ q, onComplete }: Props) {
 
   function checkAnswer() {
     if (!userAnswer.trim()) return;
-    const ua = userAnswer.trim().toLowerCase().replace(/\s+/g, "\n").trim();
-    const ex = expectedOut.toLowerCase().trim();
-    const isCorrect =
-      ua === ex || ua.split("\n").join(",") === ex.split("\n").join(",");
+    const isCorrect = matchesOutput(userAnswer, expectedOut);
+    onGrade(isCorrect ? "correct" : "attempted");
     setCorrect(isCorrect);
     setChecked(true);
   }
 
   function reveal() {
+    onGrade("revealed");
     setRevealed(true);
     setChecked(true);
     setCorrect(false);
@@ -332,7 +333,7 @@ export default function OutputSprintCard({ q, onComplete }: Props) {
               css={nextBtn}
               onClick={() =>
                 onComplete(
-                  revealed ? "attempted" : correct ? "correct" : "attempted",
+                  revealed ? "revealed" : correct ? "correct" : "attempted",
                 )
               }
             >

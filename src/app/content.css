@@ -33,6 +33,7 @@
 .doc-h3 { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 500; letter-spacing: -0.01em; line-height: 1.25; color: var(--color-ink); text-wrap: balance; }
 
 .doc-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); background: var(--color-paper-2); border: 1px solid var(--color-rule); border-radius: var(--radius-card); overflow: hidden; }
+.doc-links--guides { grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); }
 .doc-links > a { display: flex; flex-direction: column; justify-content: center; gap: var(--space-2xs); min-height: 72px; margin: 0 -1px -1px 0; padding: var(--space-md) var(--space-lg); border-right: 1px solid var(--color-rule); border-bottom: 1px solid var(--color-rule); font-size: var(--text-md); font-weight: 500; color: var(--color-ink); text-decoration: none; transition: background-color var(--dur-short) var(--ease-out); }
 .doc-links > a:hover { background: var(--color-bg-hover); }
 .doc-links small { font-size: var(--text-sm); font-weight: 400; color: var(--color-muted); }

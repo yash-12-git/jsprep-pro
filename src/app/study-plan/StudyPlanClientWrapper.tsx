@@ -60,7 +60,7 @@ export default function StudyPlanClientPage({
   const {
     masteredIds,
     solvedIds,
-    loading: progressLoading,
+    loading: progressLoading, failed: progressFailed,
   } = useUserProgress({ uid: user?.uid ?? null });
   // Calculated from activity, the same number the dashboard shows.
   const { readiness } = useReadiness({
@@ -68,7 +68,7 @@ export default function StudyPlanClientPage({
     totals,
     masteredIds,
     solvedIds,
-    progressLoading,
+    progressLoading: progressLoading || progressFailed,
   });
 
   const [plan, setPlan] = useState<StudyPlan | null>(null);
@@ -116,15 +116,15 @@ export default function StudyPlanClientPage({
     try {
       // A plan without sprint or interview history is still useful.
       const [sprints, interviews, realInterviews] = await Promise.all([
-        getRecentSprints(user!.uid, 3).catch((err) => {
+        getRecentSprints(user!.uid, 3, totals.track).catch((err) => {
           console.error("[StudyPlan] could not load sprints", err);
           return [];
         }),
-        getRecentInterviews(user!.uid, 3).catch((err) => {
+        getRecentInterviews(user!.uid, 3, totals.track).catch((err) => {
           console.error("[StudyPlan] could not load interviews", err);
           return [];
         }),
-        getInterviewLogs(user!.uid, 3).catch((err) => {
+        getInterviewLogs(user!.uid, 3, totals.track).catch((err) => {
           console.error("[StudyPlan] could not load interview log", err);
           return [];
         }),

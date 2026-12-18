@@ -40,7 +40,7 @@ export default function PaywallBanner({ onClose, reason }: Props) {
         {reason && <p css={S.reasonText}>{reason}</p>}
 
         <p css={S.desc}>
-          Pro adds AI feedback on every answer, unlimited mock interviews,
+          Pro adds AI feedback on every answer, mock interviews within daily AI limits,
           your full study plan and longer sprints.
         </p>
 

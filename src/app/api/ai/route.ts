@@ -11,11 +11,12 @@
  *   GROQ_API_KEY=gsk_...   (free at console.groq.com)
  */
 
+import { usableReply } from "@/lib/allowances";
 import { NextRequest, NextResponse } from "next/server";
 import { buildRAGContext } from "@/lib/embeddings";
 import type { SimilarQuestion } from "@/lib/embeddings";
 import {
-  consumeAIQuota,
+  consumeAIQuota, settleQuota, scoringBalance, type AICaller,
   resolveAICaller,
   withFirestoreTimeout,
 } from "@/lib/aiAccess";
@@ -30,7 +31,7 @@ import { buildStudyPlanPrompt } from "@/lib/studyPlanPrompt";
 // Every AI feature needs an account, so each call is tied to someone who can
 // pay. Free accounts get a small lifetime allowance of each (see
 // FREE_LIFETIME_LIMITS in aiAccess) and Pro gets fair use. Signed-out visitors
-// can still take the warmup sprint; its theory answers just go unscored.
+// can self-assess theory in a warmup sprint.
 const ACCESS: Record<string, "any" | "account" | "internal"> = {
   evaluate: "account",
   qa: "account",
@@ -43,10 +44,10 @@ const ACCESS: Record<string, "any" | "account" | "internal"> = {
 // Shown when a free account has used its allowance of a feature.
 const UPGRADE_MESSAGES: Record<string, string> = {
   evaluate: "You've used your 3 free AI scorings. Pro scores every answer.",
-  qa: "You've used your 3 free AI tutor questions. Pro has no cap.",
-  debugcheck: "You've used your 3 free AI code checks. Pro has no cap.",
+  qa: "You've used your 3 free AI tutor questions. Pro includes higher daily limits.",
+  debugcheck: "You've used your 3 free AI code checks. Pro includes higher daily limits.",
   studyplan: "Free accounts get a new study plan once a week. Pro updates it any time.",
-  mock: "Your free mock interview is used. Pro has unlimited mock interviews.",
+  mock: "Your free mock interview is used. Pro includes more interviews within daily limits.",
 };
 
 const MAX_MESSAGES = 40;
@@ -69,7 +70,16 @@ function parseMessages(value: unknown) {
     : null;
 }
 
+export async function GET(req: NextRequest) {
+  const caller = await withFirestoreTimeout(resolveAICaller(req));
+  if (!caller || caller.tier === "anon") return NextResponse.json({}, { status: 401 });
+  return NextResponse.json({ remaining: await withFirestoreTimeout(scoringBalance(caller)) },
+    { headers: { "Cache-Control": "private, no-store" } });
+}
+
 export async function POST(req: NextRequest) {
+  const id = crypto.randomUUID();
+  let reservation: AICaller | undefined;
   try {
     const body = await req.json();
     const { type, similarQuestions } = body;
@@ -127,11 +137,12 @@ export async function POST(req: NextRequest) {
         const opensMock =
           type === "mock" && messages.length === 1 && !context.isFinal;
         const result = await withFirestoreTimeout(
-          consumeAIQuota(caller, type, opensMock),
+          consumeAIQuota(caller, type, opensMock, id),
         ).catch((err) => {
           firestoreDown(err);
           return access === "account" ? null : ("ok" as const);
         });
+        if (result === "ok" && caller.tier === "free" && (type !== "mock" || opensMock)) reservation = caller;
         if (result === null) {
           return NextResponse.json(
             { error: "AI is busy, try again shortly" },
@@ -383,6 +394,11 @@ ${
       temperature: type === "mock" ? 0.7 : 1,
       json: type !== "qa" && type !== "mock",
     });
+    if (!usableReply(type, text)) return NextResponse.json({ error: "Incomplete AI reply" }, { status: 503 });
+    if (reservation) {
+      await withFirestoreTimeout(settleQuota(reservation, id, true));
+      reservation = undefined;
+    }
     return NextResponse.json({ text });
   } catch (err) {
     console.error("AI route error:", err);
@@ -393,5 +409,10 @@ ${
       );
     }
     return NextResponse.json({ error: "Internal error" }, { status: 500 });
+  } finally {
+    if (reservation) {
+      await withFirestoreTimeout(settleQuota(reservation, id, false))
+        .catch(err => console.error("[ai] reservation will expire", err));
+    }
   }
 }

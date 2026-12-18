@@ -1,3 +1,4 @@
+import { DAILY_AI_LIMITS, FREE_LIFETIME_LIMITS } from "@/lib/allowances";
 import { Track } from "@/lib/tracks";
 import { Brain, Bug, FileText, Mic, Sparkles, Target } from "lucide-react";
 
@@ -290,7 +291,8 @@ export const AI_TOOLS = [
 // AI allowances in FREE_LIFETIME_LIMITS / consumeAIQuota (lib/aiAccess).
 export const proFeatures = [
   "Everything in Free",
-  "Unlimited AI mock interviews with saved scorecards",
+  "AI mock interviews with saved scorecards",
+  `${DAILY_AI_LIMITS.pro} AI requests per day across all tools, including each interview turn`,
   "Your full study plan, rebuilt any time as you improve",
   "AI scoring, AI tutor and AI code checker on every question",
   "15 and 20 question Interview Sprints",
@@ -301,7 +303,7 @@ export const FREE_F = [
   "Every theory, output, debug and polyfill question",
   "Progress tracking, bookmarks and a daily streak",
   "Interview Sprints of 5 or 10 questions",
-  "Try AI scoring, the AI tutor and the AI code checker, 3 times each",
+  `AI scoring, tutor and code checker · ${FREE_LIFETIME_LIMITS.evaluate} lifetime uses each`,
   "One full AI mock interview with a scorecard",
   "Weekly readiness score and the first days of your study plan",
   "Revision cards, cheat sheets and deep dives",

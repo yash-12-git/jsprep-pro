@@ -3,8 +3,18 @@
 
 import { css, keyframes } from "@emotion/react";
 import { useEffect, useState } from "react";
+import { TRACK_MAP, type Track } from "@/lib/tracks";
 import Link from "next/link";
-import { Zap, Timer, Shuffle, Brain, Code2, Bug, Lock, Gift } from "lucide-react";
+import {
+  Zap,
+  Timer,
+  Shuffle,
+  Brain,
+  Code2,
+  Bug,
+  Lock,
+  Gift,
+} from "lucide-react";
 import { C, RADIUS } from "@/styles/tokens";
 import type { SprintConfig } from "../types";
 import PaywallBanner from "@/components/ui/PaywallBanner/page";
@@ -116,8 +126,17 @@ const countOption = (active: boolean, isPro: boolean, locked: boolean) => css`
   border: 1px solid ${active ? C.accent : locked ? C.border : C.border};
   background: ${active ? C.accentSubtle : locked ? C.bgSubtle : C.bg};
   cursor: ${locked ? "not-allowed" : "pointer"};
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease, transform 0.12s ease;
-  opacity: ${locked ? 0.5 : 1};
+  transition:
+    background-color 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    opacity 0.12s ease,
+    transform 0.12s ease;
+  opacity: ${locked ? 0.8 : 1};
+  &:focus-visible {
+    outline: 2px solid ${C.accent};
+    outline-offset: 3px;
+  }
   ${!active &&
   !locked &&
   `&:hover { border-color: ${C.accent}; background: ${C.accentSubtle}; }`}
@@ -253,6 +272,9 @@ const upgradeNote = css`
 // ─── Component ────────────────────────────────────────────────────────────────
 
 interface Props {
+  balance: number | null;
+  subject: Track;
+  counts: number[];
   isPro?: boolean;
   onStart: (config: SprintConfig) => void;
   uid?: string | null;
@@ -270,14 +292,27 @@ const OPTIONS: Array<{
   { count: 20, label: "Marathon", needs: "pro" },
 ];
 
-export default function SprintLobby({ isPro, onStart, uid }: Props) {
-  const [selected, setSelected] = useState<SprintConfig["questionCount"]>(
-    uid ? 10 : 5,
+export default function SprintLobby({
+  isPro,
+  onStart,
+  uid,
+  subject,
+  counts,
+  balance,
+}: Props) {
+  const available = counts.reduce((a, b) => a + b, 0);
+  const names = ["Theory", "Output", "Debug"].filter((_, i) => counts[i]);
+  const [choice, setSelected] = useState<SprintConfig["questionCount"]>(
+    uid && available >= 10 ? 10 : 5,
   );
   const [showPaywall, setShowPaywall] = useState(false);
   const [referralPending, setReferralPending] = useState(false);
-  useEffect(() => setReferralPending(Boolean(uid) && isReferralPending()), [uid]);
+  useEffect(
+    () => setReferralPending(Boolean(uid) && isReferralPending()),
+    [uid],
+  );
 
+  const selected = choice > available ? 5 : choice;
   const durationMins =
     selected <= 5 ? 5 : selected === 10 ? 10 : selected === 15 ? 15 : 20;
 
@@ -291,7 +326,8 @@ export default function SprintLobby({ isPro, onStart, uid }: Props) {
   function handleSelect(o: (typeof OPTIONS)[0]) {
     const lock = lockedBy(o);
     if (lock === "Sign in") {
-      window.location.href = "/auth?next=/sprint";
+      window.location.href =
+        "/auth?next=" + encodeURIComponent("/sprint?track=" + subject);
       return;
     }
     if (lock === "Pro") {
@@ -312,7 +348,7 @@ export default function SprintLobby({ isPro, onStart, uid }: Props) {
 
       <div css={inner}>
         <div css={badge}>
-          <Zap size={10} /> JavaScript Interview Sprint
+          <Zap size={10} /> {TRACK_MAP[subject].label} Interview Sprint
         </div>
 
         <h1 css={headline}>
@@ -322,10 +358,20 @@ export default function SprintLobby({ isPro, onStart, uid }: Props) {
         </h1>
 
         <p css={tagline}>
-          A timed challenge mixing theory, output prediction, and debugging. No
-          Googling. No hints. Just you and the questions.
+          {available < 5
+            ? "Too few questions for a warmup. Try individual practice instead."
+            : "One minute per question. "}
+          {counts[0] > 0 &&
+            (!uid
+              ? "Self-assess your answers or sign in for AI grading."
+              : !isPro
+                ? "Three free AI scores per account. Self-assessment is always available."
+                : "AI scoring is subject to daily limits.")}
         </p>
 
+        {uid && balance !== null && (
+          <p role="status">{balance} AI scores available now</p>
+        )}
         {/* Stats */}
         <div css={statsRow}>
           <div css={statCard}>
@@ -339,7 +385,7 @@ export default function SprintLobby({ isPro, onStart, uid }: Props) {
             <div
               style={{ fontWeight: 500, color: C.text, fontSize: "0.875rem" }}
             >
-              Mixed
+              {names.length > 1 ? "Mixed" : (names[0] ?? "None")}
             </div>
             <div css={statLabel}>question types</div>
           </div>
@@ -361,29 +407,31 @@ export default function SprintLobby({ isPro, onStart, uid }: Props) {
             <div
               style={{ fontWeight: 500, color: C.text, fontSize: "0.875rem" }}
             >
-              AI
+              {uid ? "AI or self" : "Self"}
             </div>
-            <div css={statLabel}>evaluates theory</div>
+            <div css={statLabel}>assessment</div>
           </div>
         </div>
 
         {/* Count selector */}
         <div css={sectionLabel}>Choose your challenge</div>
         <div css={countGrid}>
-          {OPTIONS.map((o) => {
+          {OPTIONS.filter((o) => o.count <= available).map((o) => {
             const lock = lockedBy(o);
             const locked = lock !== null;
             const active = selected === o.count;
             return (
-              <div
+              <button
+                type="button"
+                aria-pressed={active}
                 key={o.count}
                 css={countOption(active, !!isPro, locked)}
                 onClick={() => handleSelect(o)}
               >
                 {locked && <Lock size={9} css={lockIcon} />}
-                <div css={countNum(active)}>{o.count}</div>
-                <div css={countSub}>Qs</div>
-                <div
+                <span css={countNum(active)}>{o.count}</span>
+                <span css={countSub}>Qs</span>
+                <span
                   style={{
                     fontSize: "0.75rem",
                     fontWeight: 500,
@@ -392,30 +440,37 @@ export default function SprintLobby({ isPro, onStart, uid }: Props) {
                   }}
                 >
                   {o.label}
-                </div>
-                {lock && <div css={proBadge}>{lock}</div>}
-              </div>
+                </span>
+                {lock && <span css={proBadge}>{lock}</span>}
+              </button>
             );
           })}
         </div>
 
         {/* Mode info */}
         <div css={modeInfo}>
-          <div css={modeRow}>
-            <div css={modeDot(C.accentText)} />
-            <Brain size={12} color={C.accentText} />
-            Theory: AI scores your written answer +10 / +3 pts
-          </div>
-          <div css={modeRow}>
-            <div css={modeDot(C.green)} />
-            <Code2 size={12} color={C.green} />
-            Output: Predict the console.log exactly +10 / +3 pts
-          </div>
-          <div css={modeRow}>
-            <div css={modeDot(C.red)} />
-            <Bug size={12} color={C.red} />
-            Debug: Fix the bug, then mark it yourself against the solution +10 / +3 pts
-          </div>
+          {counts[0] > 0 && (
+            <div css={modeRow}>
+              <div css={modeDot(C.accentText)} />
+              <Brain size={12} color={C.accentText} />
+              Theory: Compare your written answer +10 / +3 pts
+            </div>
+          )}
+          {counts[1] > 0 && (
+            <div css={modeRow}>
+              <div css={modeDot(C.green)} />
+              <Code2 size={12} color={C.green} />
+              Output: Predict the console.log exactly +10 / +3 pts
+            </div>
+          )}
+          {counts[2] > 0 && (
+            <div css={modeRow}>
+              <div css={modeDot(C.red)} />
+              <Bug size={12} color={C.red} />
+              Debug: Fix the bug, then mark it yourself against the solution +10
+              / +3 pts
+            </div>
+          )}
         </div>
 
         {referralPending && (
@@ -427,26 +482,36 @@ export default function SprintLobby({ isPro, onStart, uid }: Props) {
         )}
 
         <button
+          disabled={available < selected}
           css={startBtn}
           onClick={() => onStart({ questionCount: selected })}
         >
           <Zap size={18} />
-          Start {selected}-Question Sprint
+          {available >= selected
+            ? "Start " + selected + "-Question Sprint"
+            : "Sprint unavailable"}
         </button>
 
+        {available < 5 && <Link href="/#practice">Explore practice</Link>}
         {!uid ? (
           <div css={upgradeNote}>
-            <Link href="/auth?next=/sprint">Sign in free</Link> for 10-question
-            sprints and to save your results.
+            <Link
+              href={
+                "/auth?next=" + encodeURIComponent("/sprint?track=" + subject)
+              }
+            >
+              Sign in free
+            </Link>{" "}
+            to save your results.
           </div>
         ) : (
-          !isPro && (
+          !isPro &&
+          available >= 15 && (
             <div css={upgradeNote}>
               <button type="button" onClick={() => setShowPaywall(true)}>
                 Pro
               </button>{" "}
-              adds 15- and
-              20-question sprints.
+              unlocks longer sprints.
             </div>
           )
         )}

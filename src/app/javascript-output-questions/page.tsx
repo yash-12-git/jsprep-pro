@@ -1,3 +1,4 @@
+import { Answers } from "@/components/seo/Answers";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
@@ -9,7 +10,6 @@ import {
 } from "@/components/seo/DocParts";
 import {
   pageMeta,
-  faqSchema,
   breadcrumbSchema,
   KEYWORDS,
   SEO_YEAR,
@@ -58,7 +58,7 @@ const faqItems = [
   {
     question: "Why do interviewers ask output prediction questions?",
     answer:
-      "They cannot be guessed — you must mentally execute the code. This reveals genuine understanding vs surface knowledge.",
+      "Tracing a snippet shows how you reason about scope, evaluation order and implicit conversions.",
   },
   {
     question: "How should I practice JavaScript output questions?",
@@ -91,11 +91,6 @@ export default async function JavaScriptOutputQuestionsPage() {
 
   return (
     <>
-      <script
-        type="application/ld+json"
-        key="faq-schema-output-questions"
-        dangerouslySetInnerHTML={{ __html: faqSchema(faqItems) }}
-      />
       <script
         type="application/ld+json"
         key="breadcrumb-schema-output-questions"
@@ -213,6 +208,7 @@ export default async function JavaScriptOutputQuestionsPage() {
           ))}
         </div>
 
+        <Answers items={faqItems} />
         <DocClose
           title={`${totalCount - FREE_PREVIEW} more questions with progress tracking`}
           line={`Free accounts get 5 tracked questions. Pro adds interactive practice on all ${totalCount} output questions, debug lab, and theory mastery.`}

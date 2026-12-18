@@ -18,7 +18,8 @@ import {
   TRACK_WHY,
 } from "@/data/homepageStaticData";
 import ProCTA from "@/components/home/ProCTA";
-import { Track, TRACK_MAP } from "@/lib/tracks";
+import { availableModes, practiceModes } from "@/lib/practiceModes";
+import { AVAILABLE_TRACKS, Track, TRACK_MAP } from "@/lib/tracks";
 import { Topic } from "@/types/topic";
 import { usePricing } from "@/hooks/usePricing";
 import { RoadmapBanner } from "@/components/home/RoadmapBanner";
@@ -130,11 +131,11 @@ const SPRINT_DEMO: Record<
 const SPRINT_CLAIMS = [
   {
     title: "Real interview format",
-    desc: "Mixed question types under time pressure, exactly how interviews work",
+    desc: "Timed practice with the questions available in your track",
   },
   {
     title: "AI scores theory answers",
-    desc: "No multiple choice. You explain in your own words, AI grades like a senior engineer",
+    desc: "Sign in for three free AI scores, or compare against a reference answer",
   },
   {
     title: "Strengths & weak areas",
@@ -155,13 +156,14 @@ export interface HomeTrackData {
 }
 
 interface HomePageClientProps {
+  children?: ReactNode;
   /** Every track's summary, so the page can be cached and still follow the visitor's track. */
   tracks: Partial<Record<Track, HomeTrackData>>;
 }
 
 // ─── Component ────────────────────────────────────────────────────────────────
 
-export default function HomePageClient({ tracks }: HomePageClientProps) {
+export default function HomePageClient({ tracks, children }: HomePageClientProps) {
   const { user } = useAuth();
   const { track: chosen } = useTrack();
   const track: Track = tracks[chosen] ? chosen : "javascript";
@@ -186,6 +188,9 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
   const hero_content = TRACK_HERO[track];
   const whyItems = TRACK_WHY[track];
   const modes = TRACK_MODES[track];
+  const inventory = { theory: theoryCt, output: outputCt, debug: debugCt, polyfill: polyfillCt };
+  const available = availableModes(inventory);
+  const sprintSize = theoryCt + outputCt + debugCt;
 
   const ctaHref = user ? "/dashboard" : "/auth";
   const ctaLabel = user ? "Go to Dashboard" : "Start free";
@@ -208,9 +213,9 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
             </h1>
             <p css={S.sub}>{hero_content.sub}</p>
             <div css={S.heroCtas}>
-              <Link href="/sprint" css={S.btnP}>
+              {sprintSize >= 5 && <Link href="/sprint" css={S.btnP}>
                 Try the Sprint
-              </Link>
+              </Link>}
               <a href={ctaHref} css={S.btnO}>
                 {ctaLabel}
               </a>
@@ -259,9 +264,9 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
         {/* ── STATS ── */}
         <div css={S.statsRow}>
           {[
-            { n: totalQs > 0 ? `${totalQs}+` : "250+", l: "Questions" },
-            { n: "4", l: "Practice modes" },
-            { n: topicsCt > 0 ? `${topicsCt}` : "40", l: "Topic guides" },
+            { n: String(totalQs), l: "Questions" },
+            { n: String(available.length), l: "Practice modes" },
+            { n: String(topicsCt), l: "Topic guides" },
             { n: "4", l: "Tracks" },
           ].map(({ n, l }) => (
             <div key={l} css={S.statCell}>
@@ -271,28 +276,22 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
           ))}
         </div>
 
-        {/* ── 4 MODES ── */}
+        <nav aria-label="Interview questions by track" className="doc-links doc-links--guides">
+          {AVAILABLE_TRACKS.map(({id, label, questionsPage}) => (
+            <Link key={id} href={questionsPage}>{label} interview questions</Link>
+          ))}
+        </nav>
         <section css={S.sec} id="practice">
           <div css={S.headBlock}>
             <h2 css={S.sh2}>1. How real {trackCfg.label} interviews test you</h2>
             <p css={S.ssub}>
-              Most prep sites are theory-only. Real {trackCfg.label} interviews
-              use all four.
+              Choose from the available {trackCfg.label} exercises below.
             </p>
           </div>
           <ul css={S.modeList}>
             {modes.map((m, i) => {
-              // Real question counts per mode
-              const realCount =
-                i === 0
-                  ? theoryCt
-                  : i === 1
-                    ? outputCt
-                    : i === 2
-                      ? debugCt
-                      : polyfillCt;
-              const displayCount =
-                realCount > 0 ? realCount : m.label === "Concepts" ? 90 : 60;
+              const displayCount = inventory[practiceModes[i].type];
+              if (!displayCount) return null;
               return (
                 <li key={m.label}>
                   <Link href={m.href} css={S.modeRow}>
@@ -317,13 +316,13 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
       </div>
 
       {/* ── INTERVIEW SPRINT ── */}
-      <section css={[S.sec, S.band]} id="sprint">
+      {sprintSize >= 5 && <section css={[S.sec, S.band]} id="sprint">
         <div css={S.wrap}>
           <div css={S.headBlock}>
             <h2 css={S.sh2}>2. The fastest way to know if you’re ready</h2>
             <p css={S.ssub}>
-              A timed mixed-question challenge. Theory + output + debugging. AI
-              judges your answers. One score tells you exactly where you stand.
+              Practise {available.filter(m => m.type !== "polyfill").map(m => m.type).join(", ")} under time pressure.
+              Compare your answers for free or sign in for AI scoring.
             </p>
           </div>
           <div css={S.sprintGrid}>
@@ -337,7 +336,7 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
             </ul>
 
             {/* Sprint demo UI, kept as a preview */}
-            <figure css={S.panel} style={{ margin: 0 }}>
+            {outputCt > 0 && <figure css={S.panel} style={{ margin: 0 }}>
               <div css={S.sprintHUD}>
                 <figcaption>Interview Sprint</figcaption>
                 <span css={S.measured}>70 pts</span>
@@ -415,19 +414,19 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
                   <span css={S.chip}>Download card</span>
                 </div>
               </div>
-            </figure>
+            </figure>}
           </div>
 
           <div css={S.sprintCTARow}>
-            <Link href={user ? "/sprint" : "/auth"} css={S.sprintStartBtn}>
+            <Link href="/sprint" css={S.sprintStartBtn}>
               Start Your Sprint
             </Link>
             <span css={S.sprintCTASub}>
-              Free 5 question warmup, 10 with a free account
+              Free 5-question warmup{sprintSize >= 10 && ", 10 with a free account"}
             </span>
           </div>
         </div>
-      </section>
+      </section>}
 
       <div css={S.wrap}>
         <section css={S.sec} id="roadmap">
@@ -526,7 +525,7 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
                 <Icon size={24} aria-hidden="true" />
                 <div css={S.aiLab}>
                   {label}
-                  <span css={S.chip}>Pro</span>
+                  <span css={S.chip}>{label === "Revision Cards" ? "Free" : "Free trial"}</span>
                 </div>
                 <p css={S.aiDsc}>{desc}</p>
               </div>
@@ -543,7 +542,7 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
             <h2 css={S.sh2}>Pricing</h2>
             <p css={S.ssub}>
               Practise all {freeCount} questions free. Pro adds AI feedback on
-              every answer, unlimited mock interviews and your full study plan.
+              every answer, mock interviews and your full study plan.
             </p>
           </div>
           <div css={S.priceG}>
@@ -592,6 +591,7 @@ export default function HomePageClient({ tracks }: HomePageClientProps) {
         </div>
       </section>
 
+      {children}
       <div css={S.wrap}>
         {/* ── BOTTOM CTA ── */}
         <div css={S.btmCta}>

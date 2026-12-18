@@ -209,7 +209,12 @@ export default function PolyfillPractice({
                 <span css={{ flex: 1, minWidth: 0 }}>
                   <span css={{ color: C.text }}>{r.name}</span>
                   {!r.passed && r.detail && (
-                    <span css={detailLine}>{r.detail}</span>
+                    slug === "polyfill-2001-implement-usestate" && r.detail.includes("not iterable") ? (
+                      <details css={detailLine}>
+                        <summary>Return a [state, setState] pair from useState.</summary>
+                        {r.detail}
+                      </details>
+                    ) : <span css={detailLine}>{r.detail}</span>
                   )}
                 </span>
                 <span css={visuallyHidden}>{r.passed ? "passed" : "failed"}</span>

@@ -1,6 +1,7 @@
 /** @jsxImportSource @emotion/react */
 "use client";
 
+import { secondsLeft } from "../scoring";
 import { css, keyframes } from "@emotion/react";
 import { useEffect, useState, useCallback } from "react";
 import { Timer, Zap } from "lucide-react";
@@ -101,7 +102,7 @@ interface Props {
   score: number;
   currentIdx: number;
   totalQuestions: number;
-  totalSecs: number;
+  deadline: number;
   onTimeUp: () => void;
 }
 
@@ -109,10 +110,10 @@ export default function SprintHUD({
   score,
   currentIdx,
   totalQuestions,
-  totalSecs,
+  deadline,
   onTimeUp,
 }: Props) {
-  const [timeLeft, setTimeLeft] = useState(totalSecs);
+  const [timeLeft, setTimeLeft] = useState(() => secondsLeft(deadline));
   const pct = (currentIdx / totalQuestions) * 100;
   const urgent = timeLeft <= 120;
 
@@ -123,13 +124,19 @@ export default function SprintHUD({
   }, []);
 
   useEffect(() => {
-    if (timeLeft <= 0) {
-      onTimeUp();
-      return;
+    function tick() {
+      const remaining = secondsLeft(deadline);
+      setTimeLeft(remaining);
+      if (!remaining) onTimeUp();
     }
-    const t = setTimeout(() => setTimeLeft((t) => t - 1), 1000);
-    return () => clearTimeout(t);
-  }, [timeLeft, onTimeUp]);
+    tick();
+    const id = setInterval(tick, 500);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [deadline, onTimeUp]);
 
   return (
     <div css={hud}>

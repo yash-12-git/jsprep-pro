@@ -2,6 +2,8 @@
 "use client";
 
 import Link from "next/link";
+import { TRACK_MAP } from "@/lib/tracks";
+import { attempted } from "../scoring";
 import { css, keyframes } from "@emotion/react";
 import { useState, useEffect } from "react";
 import {
@@ -41,12 +43,16 @@ interface GradeInfo {
   shareMsg: string;
 }
 
+function correctCount(results: SprintSummary["results"]) {
+  return results.filter((r) => r.outcome === "correct").length;
+}
+
 function getGrade(accuracy: number): GradeInfo {
   if (accuracy >= 90)
     return {
       grade: "S",
       label: "Elite Performance",
-      sub: "You're interview-ready.",
+      sub: "Excellent accuracy on the answers you tried.",
       color: C.amber,
       glow: `color-mix(in oklab, ${C.amber} 33%, transparent)`,
       bg: C.amberSubtle,
@@ -107,7 +113,7 @@ function formatTime(secs: number) {
 function getCategoryStats(results: SprintSummary["results"]) {
   const map = new Map<string, { correct: number; total: number }>();
   for (const r of results) {
-    if (r.outcome === "unscored") continue;
+    if (!attempted(r)) continue;
     const e = map.get(r.category) ?? { correct: 0, total: 0 };
     e.total++;
     if (r.outcome === "correct") e.correct++;
@@ -179,7 +185,7 @@ function buildCard(summary: SprintSummary, g: GradeInfo): string {
   ctx.fill();
   ctx.font = "700 12px system-ui";
   ctx.fillStyle = g.color;
-  ctx.fillText("⚡  JSPREP PRO", 90, 88);
+  ctx.fillText("JSPrep · " + TRACK_MAP[summary.track].label, 90, 88);
   ctx.save();
   ctx.shadowColor = g.glow;
   ctx.shadowBlur = 45;
@@ -212,8 +218,8 @@ function buildCard(summary: SprintSummary, g: GradeInfo): string {
   const stats = [
     { label: "Accuracy", val: `${accuracy}%` },
     {
-      label: "Correct",
-      val: `${results.filter((r) => r.outcome === "correct").length}/${results.filter((r) => r.outcome !== "unscored").length}`,
+      label: "Correct / tried",
+      val: `${results.filter((r) => r.outcome === "correct").length}/${summary.attempted}`,
     },
     { label: "Time", val: formatTime(timeUsedSecs) },
     { label: "Questions", val: `${results.length}` },
@@ -278,15 +284,11 @@ function buildCard(summary: SprintSummary, g: GradeInfo): string {
   ctx.fillRect(0, 612, W, 63);
   ctx.font = "700 15px system-ui";
   ctx.fillStyle = g.color;
-  ctx.fillText("jsprep.pro/sprint", 72, 651);
+  ctx.fillText("jsprep.pro/sprint?track=" + summary.track, 72, 651);
   ctx.font = "500 14px system-ui";
   ctx.fillStyle = "color-mix(in oklab, var(--color-ink) 30%, transparent)";
   ctx.textAlign = "right";
-  ctx.fillText(
-    "Interview Sprint  •  Can you beat my score?",
-    W - 72,
-    651,
-  );
+  ctx.fillText("Interview Sprint  •  Can you beat my score?", W - 72, 651);
   ctx.textAlign = "left";
   return cv.toDataURL("image/png");
 }
@@ -304,7 +306,8 @@ function AccuracyArc({ pct, color }: { pct: number; color: string }) {
         gap: 2,
       }}
     >
-      <svg aria-hidden="true"
+      <svg
+        aria-hidden="true"
         width="68"
         height="68"
         viewBox="0 0 100 100"
@@ -353,6 +356,7 @@ function AccuracyArc({ pct, color }: { pct: number; color: string }) {
 
 // ─── Main ─────────────────────────────────────────────────────────────────────
 interface Props {
+  onPractice: () => void;
   summary: SprintSummary;
   onRetry: () => void;
   signedIn: boolean;
@@ -361,6 +365,7 @@ interface Props {
 
 export default function SprintResults({
   summary,
+  onPractice,
   onRetry,
   signedIn,
   referralRewarded,
@@ -381,14 +386,22 @@ export default function SprintResults({
 
   const g = getGrade(accuracy);
   const catStats = getCategoryStats(results);
-  const correct = results.filter((r) => r.outcome === "correct").length;
-  const unscoredCount = results.filter((r) => r.outcome === "unscored").length;
-  const scoredCount = results.length - unscoredCount;
+  const correct = correctCount(results);
+  const scoredCount = summary.attempted;
+  const label = TRACK_MAP[summary.track].label;
+  const omissions = (["skipped", "revealed", "timeout", "unscored"] as const)
+    .map((kind) => ({
+      kind,
+      count: results.filter((r) => r.outcome === kind).length,
+    }))
+    .filter((x) => x.count)
+    .map((x) => x.count + " " + x.kind)
+    .join(" · ");
   const display = showAll ? results : results.slice(0, 7);
 
-  const siteUrl = "https://jsprep.pro/sprint";
-  const shareText = `I scored ${score}/${maxScore} on the JSPrep JavaScript Interview Sprint 🏁\n${accuracy}% accuracy • ${correct}/${scoredCount} correct\n\n${g.shareMsg}. Can you beat my score?\n👉 ${siteUrl}`;
-  const twitterText = `I scored ${score}/${maxScore} in the JSPrep JS Interview Sprint (${accuracy}% accuracy).\n\nGrade: ${g.grade} — ${g.label}. Can you beat me? 👇`;
+  const siteUrl = "https://jsprep.pro/sprint?track=" + summary.track;
+  const shareText = `I scored ${score}/${maxScore} on the JSPrep ${label} Interview Sprint 🏁\n${accuracy}% accuracy • ${correct}/${scoredCount} attempted correct · ${results.length} questions\n\n${g.shareMsg.replace("JavaScript", label)}. Can you beat my score?\n👉 ${siteUrl}`;
+  const twitterText = `I scored ${score}/${maxScore} in the JSPrep ${label} Interview Sprint (${accuracy}% accuracy, ${correct}/${scoredCount} attempted correct out of ${results.length} questions).\n\nGrade: ${g.grade} — ${g.label}. Can you beat me? 👇`;
   const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(siteUrl)}`;
   const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(twitterText)}&url=${encodeURIComponent(siteUrl)}`;
 
@@ -664,7 +677,12 @@ export default function SprintResults({
       background: ${bg};
       border: 1px solid ${border};
       color: ${col};
-      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease, transform 0.12s ease;
+      transition:
+        background-color 0.12s ease,
+        border-color 0.12s ease,
+        color 0.12s ease,
+        opacity 0.12s ease,
+        transform 0.12s ease;
       white-space: nowrap;
       &:hover {
         opacity: 0.85;
@@ -689,7 +707,12 @@ export default function SprintResults({
       background: ${C.bg};
       border: 1px solid ${C.border};
       color: ${C.muted};
-      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease, transform 0.12s ease;
+      transition:
+        background-color 0.12s ease,
+        border-color 0.12s ease,
+        color 0.12s ease,
+        opacity 0.12s ease,
+        transform 0.12s ease;
       &:hover {
         border-color: ${C.borderStrong};
         color: ${C.text};
@@ -717,7 +740,12 @@ export default function SprintResults({
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
-      transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease, transform 0.12s ease;
+      transition:
+        background-color 0.12s ease,
+        border-color 0.12s ease,
+        color 0.12s ease,
+        opacity 0.12s ease,
+        transform 0.12s ease;
       &:hover {
         border-color: ${C.borderStrong};
         color: ${C.text};
@@ -746,19 +774,17 @@ export default function SprintResults({
   };
 
   // With no graded answers, a grade would just be a made-up result.
-  const nothingScored =
-    unscoredCount > 0 &&
-    !results.some((r) => r.outcome === "correct" || r.outcome === "attempted");
+  const nothingScored = !summary.attempted;
 
   if (nothingScored) {
     return (
       <div css={S.page}>
         <div css={S.wrap}>
           <div css={S.hero}>
-            <div css={S.h1}>{"We couldn't score this sprint"}</div>
+            <div css={S.h1}>{"No scored attempts"}</div>
             <div css={S.sub}>
               {
-                "None of these answers could be scored by AI, so there's no result to show. It's not a reflection of your answers."
+                "Try another round and answer at least one question to earn a score."
               }
             </div>
           </div>
@@ -777,14 +803,11 @@ export default function SprintResults({
       <div css={S.wrap}>
         {/* Hero */}
         <div css={S.hero}>
-          {unscoredCount > 0 && (
-            <div css={S.sub} role="status" style={{ marginBottom: "1rem" }}>
-              {unscoredCount === 1
-                ? "1 answer couldn't be scored, so it isn't counted in this result."
-                : `${unscoredCount} answers couldn't be scored, so they aren't counted in this result.`}
-            </div>
-          )}
-          <div css={S.gradeRow}>
+          <p role="status">
+            {label} · {scoredCount} of {results.length} attempted
+            {omissions && " · " + omissions}
+          </p>
+          <div css={S.gradeRow} title="Grade based on attempted answers">
             <div css={S.gradeBadge}>{g.grade}</div>
             <div>
               <div css={S.h1}>{g.label}</div>
@@ -809,7 +832,7 @@ export default function SprintResults({
           </div>
           <div css={S.statsGrid}>
             {[
-              { val: `${correct}/${scoredCount}`, lbl: "Correct" },
+              { val: `${correct}/${scoredCount}`, lbl: "Correct / tried" },
               { val: String(results.length), lbl: "Questions" },
               { val: formatTime(timeUsedSecs), lbl: "Time used" },
             ].map((s) => (
@@ -936,7 +959,7 @@ export default function SprintResults({
               <span css={S.typeChip(r.type)}>{r.type}</span>
               <span css={S.bkTitle}>{r.category}</span>
               <span css={S.bkPts(r.points)}>
-                {r.outcome === "unscored" ? "Not scored" : `+${r.points}`}
+                {!attempted(r) ? r.outcome : `+${r.points}`}
               </span>
             </div>
           ))}
@@ -967,11 +990,7 @@ export default function SprintResults({
           <div css={S.sharePreview}>{shareText}</div>
           <div css={S.shareBtns}>
             <button
-              css={S.sBtn(
-                C.bgSubtle,
-                C.text,
-                C.borderStrong,
-              )}
+              css={S.sBtn(C.bgSubtle, C.text, C.borderStrong)}
               onClick={() =>
                 window.open(
                   linkedInUrl,
@@ -980,7 +999,8 @@ export default function SprintResults({
                 )
               }
             >
-              <svg aria-hidden="true"
+              <svg
+                aria-hidden="true"
                 width="13"
                 height="13"
                 viewBox="0 0 24 24"
@@ -1000,7 +1020,8 @@ export default function SprintResults({
                 )
               }
             >
-              <svg aria-hidden="true"
+              <svg
+                aria-hidden="true"
                 width="13"
                 height="13"
                 viewBox="0 0 24 24"
@@ -1014,7 +1035,8 @@ export default function SprintResults({
               css={S.sBtn(C.accentSubtle, C.accentText, C.border)}
               onClick={downloadCard}
             >
-              <svg aria-hidden="true"
+              <svg
+                aria-hidden="true"
                 width="13"
                 height="13"
                 viewBox="0 0 24 24"
@@ -1050,7 +1072,13 @@ export default function SprintResults({
 
         {!signedIn && (
           <div css={S.panel} style={{ padding: "1rem 1.125rem" }}>
-            <p style={{ margin: "0 0 0.75rem", fontSize: "0.875rem", color: C.text }}>
+            <p
+              style={{
+                margin: "0 0 0.75rem",
+                fontSize: "0.875rem",
+                color: C.text,
+              }}
+            >
               Sign in to keep this result and see it on your dashboard.
             </p>
             <Link href="/auth?next=/dashboard" className="btn btn--primary">
@@ -1064,9 +1092,11 @@ export default function SprintResults({
           <button css={S.retryBtn} onClick={onRetry}>
             <RotateCcw size={14} /> New Sprint
           </button>
-          <Link href="/dashboard" css={S.practiceBtn}>
-            Practice Weak Areas <ArrowRight size={14} />
-          </Link>
+          {results.some((r) => r.outcome !== "correct") && (
+            <button onClick={onPractice} css={S.practiceBtn}>
+              Retry missed questions <ArrowRight size={14} />
+            </button>
+          )}
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 /** @jsxImportSource @emotion/react */
 "use client";
 
-import { use, useEffect, useState } from "react";
+import { use, useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import {
   getDocs,
@@ -191,7 +191,7 @@ export default function AdminQuestionsPage() {
   const [statusFilter, setStatusFilter] = useState("all");
   const { track } = useTrack();
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const snap = await getDocs(
@@ -209,11 +209,11 @@ export default function AdminQuestionsPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [track]);
 
   useEffect(() => {
     load();
-  }, [track]);
+  }, [load]);
 
   async function handleDelete(id: string, title: string) {
     if (!confirm(`Delete "${title}"? This cannot be undone.`)) return;

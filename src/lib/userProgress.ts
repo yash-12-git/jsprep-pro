@@ -134,7 +134,7 @@ export const XP = {
   STREAK_BONUS: 3, // per day of streak, added on login
 } as const;
 
-function getMondayISO(): string {
+export function getMondayISO(): string {
   const d = new Date();
   const day = d.getDay();
   const diff = d.getDate() - day + (day === 0 ? -6 : 1);
@@ -142,29 +142,3 @@ function getMondayISO(): string {
   d.setHours(0, 0, 0, 0);
   return d.toISOString().slice(0, 10);
 }
-
-// ─── awardProgressXP — THE XP BRIDGE ─────────────────────────────────────────
-// Called by useQuestions.ts (subcollection hooks) to keep the root user doc
-// XP fields in sync. This is the ONLY place weeklyXp should be written.
-//
-// masteredDelta: +1 when mastering, -1 when un-mastering, 0 for output/debug solves.
-// No getDoc needed — always increments. Weekly reset is enforced by leaderboard filter.
-
-export async function awardProgressXP(
-  uid: string,
-  points: number,
-  masteredDelta: -1 | 0 | 1 = 0,
-): Promise<void> {
-  const ref = doc(db, "users", uid);
-  const thisMonday = getMondayISO();
-  const updates: Record<string, unknown> = {
-    xp: increment(points),
-    weeklyXp: increment(points),
-    weeklyXpResetDate: thisMonday,
-  };
-  if (masteredDelta !== 0) {
-    updates.masteredCount = increment(masteredDelta);
-  }
-  await updateDoc(ref, updates).catch(() => {});
-}
-

@@ -14,21 +14,18 @@ import {
   doc,
   getDoc,
   getDocs,
-  getDocsFromServer,
   addDoc,
   updateDoc,
   deleteDoc,
-  query,
-  where,
-  orderBy,
-  limit,
-  startAfter,
-  QueryDocumentSnapshot,
   increment,
-  writeBatch,
-  DocumentData,
-  type QueryConstraint,
+  writeBatch, runTransaction,
 } from "firebase/firestore";
+import {
+  contentCollection, getDocs as getContentDocs, query, where, orderBy, limit, startAfter,
+  type QueryConstraint, type QueryDocumentSnapshot, type DocumentData,
+} from "@/lib/contentReads";
+import { getMondayISO, XP } from "./userProgress";
+import { progressChange, type Change } from "./progressChanges";
 import { db } from "@/lib/firebase";
 import { clearContentCache } from "@/lib/contentCache";
 import type {
@@ -56,11 +53,11 @@ export async function getQuestionBySlug(
   slug: string,
 ): Promise<Question | null> {
   const q = query(
-    collection(db, QUESTIONS_COL),
+    contentCollection(QUESTIONS_COL),
     where("slug", "==", slug),
     where("status", "==", "published"),
   );
-  const snap = await getDocsFromServer(q);
+  const snap = await getContentDocs(q);
   if (snap.empty) return null;
   const d = snap.docs[0];
   return { id: d.id, ...d.data() } as Question;
@@ -68,8 +65,8 @@ export async function getQuestionBySlug(
 
 /** All published slugs — for generateStaticParams on /q/[slug] */
 export async function getPublishedQuestionSlugs(): Promise<string[]> {
-  const snap = await getDocsFromServer(
-    query(collection(db, QUESTIONS_COL), where("status", "==", "published")),
+  const snap = await getContentDocs(
+    query(contentCollection(QUESTIONS_COL), where("status", "==", "published")),
   );
   return snap.docs.map((d) => (d.data() as Question).slug).filter(Boolean);
 }
@@ -78,7 +75,7 @@ export async function getPublishedQuestionSlugs(): Promise<string[]> {
 export async function getPublishedCategories({ track }: { track?: string } = {}): Promise<string[]> {
   const constraints: QueryConstraint[] = [where("status", "==", "published")];
   if (track) constraints.push(where("track", "==", track));
-  const snap = await getDocsFromServer(query(collection(db, QUESTIONS_COL), ...constraints));
+  const snap = await getContentDocs(query(contentCollection(QUESTIONS_COL), ...constraints));
   const cats = new Set<string>();
   snap.docs.forEach((d) => {
     const cat = (d.data() as Question).category;
@@ -134,8 +131,8 @@ export async function getQuestions(
 
   if (afterDoc) constraints.push(startAfter(afterDoc));
 
-  const q = query(collection(db, QUESTIONS_COL), ...constraints);
-  const snap = await getDocsFromServer(q);
+  const q = query(contentCollection(QUESTIONS_COL), ...constraints);
+  const snap = await getContentDocs(q);
 
   const hasMore = snap.docs.length > pageSize;
   const docs = hasMore ? snap.docs.slice(0, pageSize) : snap.docs;
@@ -162,8 +159,8 @@ export async function getQuestionList(
   ];
   if (type) constraints.push(where("type", "==", type));
   if (track) constraints.push(where("track", "==", track));
-  const snap = await getDocsFromServer(
-    query(collection(db, QUESTIONS_COL), ...constraints),
+  const snap = await getContentDocs(
+    query(contentCollection(QUESTIONS_COL), ...constraints),
   );
   return snap.docs.map((d) => {
     const data = d.data();
@@ -303,114 +300,93 @@ function patchProgressCache(uid: string, questionId: string, fields: Partial<Que
   cached.data = i >= 0 ? cached.data.map((p, j) => (j === i ? next : p)) : [...cached.data, next];
 }
 
-// ─── Write debounce — avoid per-keystroke Firestore writes ────────────────────
-// Batches rapid successive updates to the same questionId into one write.
-const _pendingWrites = new Map<
-  string,
-  {
-    uid: string;
-    questionId: string;
-    update: Partial<QuestionProgress>;
-    timer: ReturnType<typeof setTimeout>;
-  }
->();
-const DEBOUNCE_MS = 600;
+// Persist intent before the first await. Each question has one ordered queue.
+// Reloads replay the latest desired fields, never an XP increment.
+type Pending = { uid: string; questionId: string; change: Change };
+const pending = new Map<string, Pending>();
+const running = new Map<string, Promise<void>>();
+const prefix = (uid: string) => "jsprep-progress:" + uid + ":";
 
-// Fields a progress doc starts with. Only sent for a doc that doesn't exist yet.
-const NEW_PROGRESS: Partial<QuestionProgress> = {
-  status: "attempted",
-  isBookmarked: false,
-  attempts: 1,
-};
-
-/** True only when the fresh cache shows this question has no progress doc. */
-function isNewProgress(uid: string, questionId: string) {
-  const cached = freshProgress(uid);
-  return cached !== null && !cached.data.some((p) => p.questionId === questionId);
+function notifyProgress() {
+  window.dispatchEvent(new Event("jsprep-progress"));
 }
 
-export function scheduleProgressWrite(
-  uid: string,
-  questionId: string,
-  update: Partial<QuestionProgress>,
-): void {
-  const key = `${uid}:${questionId}`;
-  const existing = _pendingWrites.get(key);
-  if (existing) clearTimeout(existing.timer);
-  // Merge with any update still waiting, so quick successive changes all land.
-  const merged = {
-    ...(!existing && isNewProgress(uid, questionId) ? NEW_PROGRESS : {}),
-    ...existing?.update,
-    ...update,
-  };
-  // Show it straight away on other pages too, not only after the write lands.
-  patchProgressCache(uid, questionId, merged);
-  const timer = setTimeout(async () => {
-    _pendingWrites.delete(key);
-    await upsertProgress(uid, questionId, merged).catch(() => {});
-  }, DEBOUNCE_MS);
-  _pendingWrites.set(key, { uid, questionId, update: merged, timer });
+export function unsavedCount(uid: string) {
+  return [...pending.values()].filter(item => item.uid === uid).length;
 }
 
-export async function upsertProgress(
-  uid: string,
-  questionId: string,
-  update: Partial<QuestionProgress>,
-): Promise<void> {
+async function commitProgress({ uid, questionId, change }: Pending) {
   const ref = doc(db, USERS_COL, uid, "progress", questionId);
-  // merge:true overwrites every field it is given, so defaults are only sent
-  // when the doc is known not to exist yet. Sending them always reset a
-  // mastered question to "attempted" when it was bookmarked.
-  const fields: Partial<QuestionProgress> = {
-    ...(isNewProgress(uid, questionId) ? NEW_PROGRESS : {}),
-    ...update,
-    questionId,
-    lastAttemptAt: new Date().toISOString(),
-  };
-  const { setDoc } = await import("firebase/firestore");
-  await setDoc(ref, fields, { merge: true });
+  const fields = await runTransaction(db, async tx => {
+    const previous = (await tx.get(ref)).data() ?? {};
+    const { next, delta, earned } = progressChange(previous, change);
+    const now = new Date().toISOString();
+    const patch: Partial<QuestionProgress> = {
+      questionId, status: next, attempts: previous.attempts ?? 1,
+      ...(change.isBookmarked !== undefined ? { isBookmarked: change.isBookmarked } : {}),
+      ...(change.score !== undefined ? { score: change.score } : {}),
+      ...(change.status ? { lastAttemptAt: now } : {}),
+      ...(next === "mastered" && delta > 0 ? { masteredAt: now } : {}),
+      ...(next === "solved" && earned ? { solvedAt: now } : {}),
+    };
+    tx.set(ref, patch, { merge: true });
+    if (delta || earned) {
+      const points = earned ? (next === "mastered" ? XP.MASTER_QUESTION : XP.SOLVE_OUTPUT) : 0;
+      tx.update(doc(db, USERS_COL, uid), {
+        xp: increment(points), weeklyXp: increment(points), weeklyXpResetDate: getMondayISO(),
+        masteredCount: increment(delta),
+      });
+    }
+    return patch;
+  });
   patchProgressCache(uid, questionId, fields);
 }
 
-export async function markMasteredV2(
-  uid: string,
-  questionId: string,
-  mastered: boolean,
-): Promise<void> {
-  await upsertProgress(uid, questionId, {
-    status: mastered ? "mastered" : "attempted",
-    ...(mastered ? { masteredAt: new Date().toISOString() } : {}),
+function drain(key: string): Promise<void> {
+  const active = running.get(key);
+  if (active) return active;
+  const task = (async () => {
+    while (pending.has(key)) {
+      const item = pending.get(key)!;
+      try {
+        await commitProgress(item);
+      } catch (error) {
+        console.error("Progress is waiting to sync", error);
+        invalidateProgressCache(item.uid);
+        break;
+      }
+      if (pending.get(key) === item) {
+        pending.delete(key);
+        try {
+          if (localStorage.getItem(key) === JSON.stringify(item)) localStorage.removeItem(key);
+        } catch { /* storage unavailable */ }
+      }
+    }
+  })().finally(() => {
+    running.delete(key);
+    notifyProgress();
   });
+  running.set(key, task);
+  return task;
 }
 
-export async function markBookmarked(
-  uid: string,
-  questionId: string,
-  bookmarked: boolean,
-): Promise<void> {
-  // isBookmarked is a separate boolean — does NOT overwrite the learning status field.
-  // This allows a question to be both mastered AND bookmarked simultaneously.
-  await upsertProgress(uid, questionId, { isBookmarked: bookmarked });
+export function retryProgress(uid: string) {
+  try {
+    for (const key of Object.keys(localStorage)) {
+      if (!key.startsWith(prefix(uid)) || pending.has(key)) continue;
+      const item: Pending = JSON.parse(localStorage.getItem(key)!);
+      if (item.uid === uid && key === prefix(uid) + item.questionId) pending.set(key, item);
+    }
+  } catch { /* In-memory retries still work without storage. */ }
+  return Promise.all([...pending.keys()].filter(k => k.startsWith(prefix(uid))).map(drain));
 }
 
-export async function markSolved(
-  uid: string,
-  questionId: string,
-  score?: number,
-): Promise<void> {
-  await upsertProgress(uid, questionId, {
-    status: "solved",
-    solvedAt: new Date().toISOString(),
-    ...(score !== undefined ? { score } : {}),
-    attempts: 1, // will be incremented by upsert
-  });
-}
-
-export async function markRevealed(
-  uid: string,
-  questionId: string,
-): Promise<void> {
-  await upsertProgress(uid, questionId, { status: "revealed" });
+export function saveProgress(uid: string, questionId: string, change: Change) {
+  const key = prefix(uid) + questionId;
+  const item = { uid, questionId, change: { ...pending.get(key)?.change, ...change } };
+  pending.set(key, item);
+  try { localStorage.setItem(key, JSON.stringify(item)); } catch { /* in-memory retry */ }
+  return drain(key);
 }
 
 // ─── Seed helper (run once from admin panel) ──────────────────────────────────

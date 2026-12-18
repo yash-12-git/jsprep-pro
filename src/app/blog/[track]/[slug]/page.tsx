@@ -1,3 +1,4 @@
+import { Answers } from "@/components/seo/Answers";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import {
@@ -8,11 +9,10 @@ import {
 import Link from "next/link";
 import { DocClose, DocHero, LinkGrid } from "@/components/seo/DocParts";
 import {
-  pageMeta,
+  shareImage, pageMeta,
   fitTitle,
   articleSchema,
   breadcrumbSchema,
-  faqSchema,
 } from "@/lib/seo/seo";
 import { BLOG_FAQS, REACT_BLOG_FAQS, TYPESCRIPT_BLOG_FAQS, SYSTEM_DESIGN_BLOG_FAQS } from "@/data/seo/blogFaqs";
 import { Track } from "@/lib/tracks";
@@ -43,6 +43,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const canonicalTrack = post.track ?? "javascript";
   return {
     ...pageMeta({
+      image: shareImage("blog", post.slug),
       title: fitTitle(post.title),
       description: post.excerpt,
       path: `/blog/${canonicalTrack}/${post.slug}`,
@@ -166,14 +167,13 @@ export default async function BlogPostPage({ params }: Props) {
     track === 'system-design' ? SYSTEM_DESIGN_BLOG_FAQS[post.slug] :
     REACT_BLOG_FAQS[post.slug]
   ) ?? [];
-  const blogFaq = blogFaqItems?.length > 0 ? faqSchema(blogFaqItems) : null;
-
   return (
     <div>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: articleSchema({
+            image: shareImage("blog", post.slug),
             title: post.title,
             description: post.excerpt,
             path: `/blog/${track}/${post.slug}`,
@@ -192,13 +192,6 @@ export default async function BlogPostPage({ params }: Props) {
           ]),
         }}
       />
-      {blogFaq && (
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: blogFaq }}
-        />
-      )}
-
       <main className="doc doc--narrow">
         <DocHero
           crumbs={
@@ -216,10 +209,12 @@ export default async function BlogPostPage({ params }: Props) {
             <>
               <span className="chip chip--cool">{post.category}</span>
               <span className="measured">{post.readTime}</span>
-              <time>Updated {post.modifiedAt}</time>
+              {post.modifiedAt && <time dateTime={post.modifiedAt}>Updated {post.modifiedAt}</time>}
             </>
           }
         />
+
+        <Answers items={blogFaqItems} lead />
 
         {/* Inline practice CTA banner */}
         <div className="doc-panel doc-panel__head doc-panel--cta">

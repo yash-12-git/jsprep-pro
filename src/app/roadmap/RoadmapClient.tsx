@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { ROADMAP } from "@/data/roadmap/roadmapData";
 import { useRoadmapProgress } from "@/hooks/useRoadmapProgress";
 import { StatsGrid } from "@/components/ui/Roadmap/StatsGrid";
@@ -69,13 +69,28 @@ function useToast() {
 
 // ─── Component ────────────────────────────────────────────────────────────────
 export function RoadmapClient() {
-  const { mounted, globalStats, toggleDay, resetAll, isDayDone, getWeekStats, getMonthStats } =
-    useRoadmapProgress();
+  const {
+    mounted,
+    globalStats,
+    toggleDay,
+    resetAll,
+    isDayDone,
+    getWeekStats,
+    getMonthStats,
+  } = useRoadmapProgress();
 
   const [activeTab, setActiveTab] = useState<number>(1);
   const { msg: toastMsg, show: showToast } = useToast();
 
-  const activeMonth = ROADMAP[activeTab - 1];
+  useEffect(() => {
+    function syncMonth() {
+      const month = ROADMAP.find((m) => location.hash === "#month-" + m.month);
+      setActiveTab(month?.month ?? 1);
+    }
+    syncMonth();
+    window.addEventListener("hashchange", syncMonth);
+    return () => window.removeEventListener("hashchange", syncMonth);
+  }, []);
   const monthStats = getMonthStats(activeTab);
 
   function handleToggleDay(day: number) {
@@ -90,27 +105,17 @@ export function RoadmapClient() {
     showToast("Progress reset.");
   }
 
-  function isDefaultOpen(weekNum: number): boolean {
-    if (!mounted) return weekNum === 1;
-    const stats = getWeekStats(weekNum);
-    if (stats.isComplete) return false;
-    const allWeeks = ROADMAP.flatMap((m) => m.weeks);
-    const firstIncomplete = allWeeks.find((w) => {
-      const s = getWeekStats(w.week);
-      return !s.isComplete;
-    });
-    return firstIncomplete?.week === weekNum;
-  }
-
-  const accent = activeMonth ? ACCENT[activeMonth.accent] : null;
-
   return (
     <div>
       {/* Stats */}
-      <StatsGrid global={globalStats} monthStats={monthStats ?? undefined} mounted={mounted} />
+      <StatsGrid
+        global={globalStats}
+        monthStats={monthStats ?? undefined}
+        mounted={mounted}
+      />
 
-      {/* Tabs */}
-      <div
+      <nav
+        aria-label="Roadmap months"
         style={{
           display: "flex",
           gap: "6px",
@@ -122,9 +127,10 @@ export function RoadmapClient() {
           const isActive = activeTab === m.month;
           const a = ACCENT[m.accent];
           return (
-            <button
+            <a
               key={m.month}
-              onClick={() => setActiveTab(m.month)}
+              href={"#month-" + m.month}
+              aria-current={isActive ? "location" : undefined}
               style={{
                 padding: "7px 14px",
                 borderRadius: "8px",
@@ -135,21 +141,25 @@ export function RoadmapClient() {
                 background: isActive ? a.tab : "var(--color-bg-subtle)",
                 color: isActive ? a.text : "var(--color-muted)",
                 transition: "all 0.15s",
-                whiteSpace: "nowrap",
+                maxWidth: "100%",
               }}
             >
               M{m.month}: {m.title}
-            </button>
+            </a>
           );
         })}
-
-      </div>
+      </nav>
 
       {/* Month phase panel */}
-      {activeMonth && accent && (
-        <>
-          {/* Phase description banner */}
-          {activeMonth.description && (
+      {ROADMAP.map((activeMonth) => {
+        const accent = ACCENT[activeMonth.accent];
+        const monthStats = getMonthStats(activeMonth.month);
+        const first = activeMonth.weeks.find(
+          (w) => !mounted || !getWeekStats(w.week).isComplete,
+        );
+        return (
+          <section key={activeMonth.month} style={{ marginBottom: "2rem" }}>
+            {/* Phase description banner */}
             <div
               style={{
                 borderRadius: "10px",
@@ -159,8 +169,10 @@ export function RoadmapClient() {
                 background: accent.bannerBg,
               }}
             >
-              <p
+              <h2
+                id={"month-" + activeMonth.month}
                 style={{
+                  scrollMarginTop: "6rem",
                   fontSize: "14px",
                   fontWeight: 500,
                   color: accent.bannerTitle,
@@ -168,7 +180,7 @@ export function RoadmapClient() {
                 }}
               >
                 Month {activeMonth.month}: {activeMonth.title}
-              </p>
+              </h2>
               <p
                 style={{
                   fontSize: "13px",
@@ -193,73 +205,73 @@ export function RoadmapClient() {
                 </p>
               )}
             </div>
-          )}
 
-          {/* Month progress row */}
-          {monthStats && (
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "10px",
-                marginBottom: "1rem",
-              }}
-            >
-              <span
-                style={{
-                  fontSize: "0.75rem",
-                  color: "var(--color-muted)",
-                  fontFamily: "var(--font-outlier)",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                Month {activeTab} progress
-              </span>
+            {/* Month progress row */}
+            {monthStats && (
               <div
                 style={{
-                  flex: 1,
-                  height: "3px",
-                  background: "var(--color-border)",
-                  borderRadius: "2px",
-                  overflow: "hidden",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "10px",
+                  marginBottom: "1rem",
                 }}
               >
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    color: "var(--color-muted)",
+                    fontFamily: "var(--font-outlier)",
+                    maxWidth: "100%",
+                  }}
+                >
+                  Month {activeMonth.month} progress
+                </span>
                 <div
                   style={{
-                    height: "100%",
-                    width: `${mounted ? monthStats.pct : 0}%`,
+                    flex: 1,
+                    height: "3px",
+                    background: "var(--color-border)",
                     borderRadius: "2px",
-                    background: accent.bar,
-                    transition: "width 0.4s ease",
+                    overflow: "hidden",
                   }}
-                />
+                >
+                  <div
+                    style={{
+                      height: "100%",
+                      width: `${mounted ? monthStats.pct : 0}%`,
+                      borderRadius: "2px",
+                      background: accent.bar,
+                      transition: "width 0.4s ease",
+                    }}
+                  />
+                </div>
+                <span
+                  style={{
+                    fontSize: "0.75rem",
+                    fontFamily: "var(--font-outlier)",
+                    color: accent.text,
+                    minWidth: "36px",
+                    textAlign: "right",
+                  }}
+                >
+                  {mounted ? monthStats.pct : 0}%
+                </span>
               </div>
-              <span
-                style={{
-                  fontSize: "0.75rem",
-                  fontFamily: "var(--font-outlier)",
-                  color: accent.text,
-                  minWidth: "36px",
-                  textAlign: "right",
-                }}
-              >
-                {mounted ? monthStats.pct : 0}%
-              </span>
-            </div>
-          )}
+            )}
 
-          {/* Week cards */}
-          {activeMonth.weeks.map((week) => (
-            <WeekCard
-              key={week.week}
-              week={week}
-              isDayDone={isDayDone}
-              onToggleDay={handleToggleDay}
-              defaultOpen={isDefaultOpen(week.week)}
-            />
-          ))}
-        </>
-      )}
+            {/* Week cards */}
+            {activeMonth.weeks.map((week) => (
+              <WeekCard
+                key={week.week}
+                week={week}
+                isDayDone={isDayDone}
+                onToggleDay={handleToggleDay}
+                defaultOpen={first?.week === week.week}
+              />
+            ))}
+          </section>
+        );
+      })}
 
       {/* Footer */}
       <div
@@ -291,16 +303,20 @@ export function RoadmapClient() {
             background: "transparent",
             color: "var(--color-muted)",
             cursor: "pointer",
-            whiteSpace: "nowrap",
+            maxWidth: "100%",
             transition: "border-color 0.15s, color 0.15s",
           }}
           onMouseEnter={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--color-red)";
-            (e.currentTarget as HTMLButtonElement).style.color = "var(--color-red)";
+            (e.currentTarget as HTMLButtonElement).style.borderColor =
+              "var(--color-red)";
+            (e.currentTarget as HTMLButtonElement).style.color =
+              "var(--color-red)";
           }}
           onMouseLeave={(e) => {
-            (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--color-border)";
-            (e.currentTarget as HTMLButtonElement).style.color = "var(--color-muted)";
+            (e.currentTarget as HTMLButtonElement).style.borderColor =
+              "var(--color-border)";
+            (e.currentTarget as HTMLButtonElement).style.color =
+              "var(--color-muted)";
           }}
         >
           Reset progress

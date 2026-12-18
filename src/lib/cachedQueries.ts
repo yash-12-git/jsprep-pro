@@ -215,12 +215,36 @@ export const getQuestions = (opts: GetQuestionsOptions) => {
   return cacheNonEmpty(
     async () => {
       const result = await _getQuestions(opts);
-      return { ...result, questions: result.questions.map(withoutEmbedding) };
+      // Firestore cursor objects are not serializable in the Next.js cache.
+      return { questions: result.questions.map(withoutEmbedding), hasMore: result.hasMore };
     },
     ["questions", key],
     [CACHE_TAGS.questions],
   )();
 };
+
+// Firestore cursors stay inside the read. Only plain question data is cached.
+export const getPublishedTheory = cacheNonEmpty(
+  async () => {
+    const questions: Question[] = [];
+    let after: GetQuestionsOptions["after"];
+    for (;;) {
+      const page = await _getQuestions({
+        filters: { status: "published", type: "theory" },
+        pageSize: 300,
+        after,
+      });
+      questions.push(...page.questions.map(withoutEmbedding));
+      if (!page.hasMore) return questions;
+      if (!page.lastDoc || page.lastDoc.id === after?.id) {
+        throw new Error("Theory pagination failed to advance");
+      }
+      after = page.lastDoc;
+    }
+  },
+  ["published-theory-all"],
+  [CACHE_TAGS.questions],
+);
 
 /** Published categories — for /questions/[slug] nav */
 export const getPublishedCategories = ({ track }: { track?: string } = {}) =>

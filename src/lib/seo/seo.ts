@@ -8,11 +8,9 @@
 import { LEGAL } from "@/lib/legal";
 import { CONTENT_COUNTS } from "@/lib/contentCounts";
 import { proFeatures } from "@/data/homepageStaticData";
-import { getPricingForCountry, PricingInfo } from "@/lib/pricing";
+import type { PricingInfo } from "@/lib/pricing";
 import type { Metadata } from "next";
 import { Track } from "../tracks";
-
-const DEFAULT_PRICING = getPricingForCountry("IN");
 
 export { SEO_YEAR } from "@/lib/seoYear";
 
@@ -237,7 +235,7 @@ export function faqSchema(items: FAQItem[]): string {
         text: item.answer,
       },
     })),
-  });
+  }).replace(/</g, "\\u003c");
 }
 
 // ─── Article schema ───────────────────────────────────────────────────────────
@@ -274,7 +272,7 @@ export function articleSchema(opts: {
 
 // ─── Software schema ──────────────────────────────────────────────────────────
 
-export function softwareSchema(pricing: PricingInfo = DEFAULT_PRICING): string {
+export function softwareSchema(pricing: PricingInfo): string {
   return JSON.stringify({
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
@@ -304,118 +302,6 @@ export function softwareSchema(pricing: PricingInfo = DEFAULT_PRICING): string {
       },
     ],
     featureList: proFeatures,
-  });
-}
-
-// ─── Course schema — track-aware ─────────────────────────────────────────────
-
-const TRACK_COURSE_META: Record<
-  Track,
-  { name: string; description: string; teaches: string[] }
-> = {
-  javascript: {
-    name: "JavaScript Interview Preparation",
-    description:
-      `${CONTENT_COUNTS.javascript} JavaScript interview questions across theory, output prediction, and debugging. ` +
-      "AI scoring, Interview Sprint, and 40 topic deep-dives.",
-    teaches: [
-      "JavaScript Closures",
-      "JavaScript Event Loop",
-      "JavaScript Promises and async/await",
-      "JavaScript Hoisting",
-      "JavaScript Prototypes",
-      "JavaScript this keyword",
-      "JavaScript Output Prediction",
-      "JavaScript Debugging",
-    ],
-  },
-  react: {
-    name: "React Interview Preparation",
-    description:
-      `${CONTENT_COUNTS.react} React interview questions covering hooks, state management, rendering, and patterns. ` +
-      "AI scoring, output prediction, and debug challenges.",
-    teaches: [
-      "React Hooks (useState, useEffect, useMemo, useCallback)",
-      "React Component Lifecycle",
-      "React State Management",
-      "React Context API",
-      "React Performance Optimisation",
-      "React Design Patterns",
-      "React Rendering Behaviour",
-    ],
-  },
-  typescript: {
-    name: "TypeScript Interview Preparation",
-    description:
-      `${CONTENT_COUNTS.typescript} TypeScript interview questions covering types, generics, utility types, and type narrowing. ` +
-      "AI scoring and debug challenges.",
-    teaches: [
-      "TypeScript Types and Interfaces",
-      "TypeScript Generics",
-      "TypeScript Utility Types",
-      "TypeScript Type Narrowing",
-      "TypeScript Conditional Types",
-      "TypeScript Mapped Types",
-      "TypeScript with React",
-    ],
-  },
-  "system-design": {
-    name: "Frontend System Design Interview Preparation",
-    description:
-      "Frontend system design questions covering architecture, APIs, micro-frontends, " +
-      "performance, and real-time systems. AI-scored answers.",
-    teaches: [
-      "Frontend Architecture Patterns",
-      "Micro-frontend Design",
-      "API Design (REST vs GraphQL)",
-      "Web Performance and Core Web Vitals",
-      "Real-time Systems (WebSockets)",
-      "CDN and Caching Strategies",
-      "Frontend at Scale",
-    ],
-  },
-};
-
-export function courseSchema(
-  track: Track = "javascript",
-  pricing: PricingInfo = DEFAULT_PRICING,
-): string {
-  const meta = TRACK_COURSE_META[track];
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "Course",
-    name: meta.name,
-    description: meta.description,
-    url: SITE.domain,
-    provider: {
-      "@type": "Organization",
-      name: SITE.name,
-      url: SITE.domain,
-    },
-    educationalLevel: "Intermediate",
-    teaches: meta.teaches,
-    hasCourseInstance: {
-      "@type": "CourseInstance",
-      courseMode: "online",
-      inLanguage: "en",
-    },
-    offers: [
-      {
-        "@type": "Offer",
-        name: "Free Plan",
-        price: "0",
-        priceCurrency: pricing.currency,
-        availability: "https://schema.org/InStock",
-      },
-      {
-        "@type": "Offer",
-        name: "Pro Plan",
-        price: parseFloat(pricing.display),
-        priceCurrency: pricing.currency,
-        billingIncrement: "P1M",
-        availability: "https://schema.org/InStock",
-      },
-    ],
   });
 }
 
@@ -526,4 +412,9 @@ export const CATEGORY_SLUGS: Record<string, string> = {
 export function catToSlug(cat: string): string {
   const entry = Object.entries(CATEGORY_SLUGS).find(([, v]) => v === cat);
   return entry?.[0] ?? slugify(cat);
+}
+
+export function shareImage(kind: "topic" | "blog" | "roadmap", slug: string) {
+  if (kind === "topic") return SITE.domain + "/" + encodeURIComponent(slug) + "/opengraph-image";
+  return SITE.domain + "/share/" + kind + "/" + encodeURIComponent(slug);
 }

@@ -2,13 +2,9 @@
 "use client";
 
 import { css, keyframes } from "@emotion/react";
-import { useState, useRef, useCallback } from "react";
-import { Loader2 } from "lucide-react";
-import {
-  holdSprintForSignIn,
-  saveSprint,
-  type SavedSprint,
-} from "@/lib/sprintHistory";
+import { useState, useRef, useCallback, useEffect } from "react";
+
+import { holdSprintForSignIn, saveSprint } from "@/lib/sprintHistory";
 import type { Question } from "@/types/question";
 import { track } from "@/lib/analytics";
 import type {
@@ -17,7 +13,8 @@ import type {
   SprintSummary,
   SprintOutcome,
 } from "./types";
-import { SPRINT_POINTS, MAX_POINTS } from "./types";
+import { buildMix, summarize, closeRound, reviewRound } from "./scoring";
+import { SPRINT_POINTS } from "./types";
 import SprintLobby from "./components/SprintLobby";
 import SprintHUD from "./components/SprintHUD";
 import TheorySprintCard from "./components/TheorySprintCard";
@@ -30,17 +27,6 @@ import { C, RADIUS } from "@/styles/tokens";
 import { useFocusMode } from "@/hooks/useFocusMode";
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-
-const loadWrap = css`
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-  background: ${C.bg};
-  color: ${C.muted};
-`;
 
 const runnerWrap = css`
   min-height: 100vh;
@@ -87,100 +73,125 @@ const errorToast = css`
   white-space: nowrap;
 `;
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
-function buildMix(
-  theory: Question[],
-  output: Question[],
-  debug: Question[],
-  count: number,
-): Question[] {
-  const dMin = Math.max(1, Math.floor(count * 0.2));
-  const oMin = Math.max(1, Math.floor(count * 0.3));
-  const tMin = count - dMin - oMin;
-  const mixed = [
-    ...shuffle(theory).slice(0, Math.max(1, tMin)),
-    ...shuffle(output).slice(0, oMin),
-    ...shuffle(debug).slice(0, dMin),
-  ];
-  return shuffle(mixed).slice(0, count);
-}
-
-function computeInsights(results: QuestionResult[]) {
-  const catMap = new Map<string, { correct: number; total: number }>();
-  for (const r of results) {
-    if (r.outcome === "skipped" || r.outcome === "unscored") continue;
-    const entry = catMap.get(r.category) ?? { correct: 0, total: 0 };
-    entry.total++;
-    if (r.outcome === "correct") entry.correct++;
-    catMap.set(r.category, entry);
-  }
-  const cats = Array.from(catMap.entries())
-    .filter(([, v]) => v.total >= 1)
-    .map(([cat, v]) => ({ cat, pct: Math.round((v.correct / v.total) * 100) }))
-    .sort((a, b) => b.pct - a.pct);
-  return {
-    strengths: cats
-      .filter((c) => c.pct >= 70)
-      .slice(0, 3)
-      .map((c) => c.cat),
-    weakAreas: cats
-      .filter((c) => c.pct < 50)
-      .slice(-3)
-      .map((c) => c.cat),
-  };
-}
-
-// ─── Props ────────────────────────────────────────────────────────────────────
-
 interface Props {
+  subject: import("@/lib/tracks").Track;
   uid?: string | null;
   isPro?: boolean;
   allQuestions?: {
     theory: Question[];
     output: Question[];
     debug: Question[];
-  }
+  };
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
-export default function SprintClient({ uid, isPro , allQuestions }: Props) {
-  const [phase, setPhase] = useState<
-    "lobby" | "loading" | "active" | "results"
-  >("lobby");
+export default function SprintClient({
+  uid,
+  isPro,
+  subject,
+  allQuestions,
+}: Props) {
+  const [phase, setPhase] = useState<"lobby" | "active" | "results">("lobby");
   // Past the lobby, the page is the test: no guide, footer or banners.
   useFocusMode(phase !== "lobby");
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIdx, setCurrentIdx] = useState(0);
-  const [results, setResults] = useState<QuestionResult[]>([]);
+  const completed = useRef<QuestionResult[]>([]);
+  const pending = useRef<QuestionResult | null>(null);
+  const finished = useRef(false);
   const [score, setScore] = useState(0);
-  const [config, setConfig] = useState<SprintConfig | null>(null);
+  const [draft, setDraft] = useState("");
   const [summary, setSummary] = useState<SprintSummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [referralRewarded, setReferralRewarded] = useState(false);
-  const { refreshProgress } = useAuth();
+  const { refreshProgress, user } = useAuth();
+  const [balance, setBalance] = useState<number | null>(null);
+  useEffect(() => {
+    setBalance(null);
+    if (!user) return;
+    const controller = new AbortController();
+    user
+      .getIdToken()
+      .then((token) =>
+        fetch("/api/ai", {
+          headers: { Authorization: "Bearer " + token },
+          signal: controller.signal,
+        }),
+      )
+      .then(async (res) => {
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!controller.signal.aborted) setBalance(data.remaining);
+      })
+      .catch(() => {
+        /* Submit still checks the current allowance. */
+      });
+    return () => controller.abort();
+  }, [user, isPro]);
   const startTimeRef = useRef<number>(0);
 
   const {
     theory: ctxTheoryQs,
     output: ctxOutputQs,
-    debug: ctxDebugQs
+    debug: ctxDebugQs,
   } = allQuestions ?? { theory: [], output: [], debug: [] };
+
+  const heading = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (phase === "active" && document.activeElement?.tagName !== "TEXTAREA") {
+      heading.current?.focus();
+    }
+  }, [phase, currentIdx]);
+  const resumeKey = "sprint-signin:" + subject;
+  function saveDraft(answer: string) {
+    try {
+      sessionStorage.setItem(
+        resumeKey,
+        JSON.stringify({
+          ids: questions.map((q) => q.id),
+          results: completed.current,
+          answer,
+          elapsed: Date.now() - startTimeRef.current,
+          saved: Date.now(),
+        }),
+      );
+      window.location.assign(
+        "/auth?next=" + encodeURIComponent("/sprint?resume=1&track=" + subject),
+      );
+    } catch {
+      setLoadError("Unable to save this draft. Continue with self-assessment.");
+    }
+  }
+
+  useEffect(() => {
+    if (!uid || !new URLSearchParams(location.search).has("resume")) return;
+    try {
+      const raw = sessionStorage.getItem(resumeKey);
+      if (!raw) return;
+      sessionStorage.removeItem(resumeKey);
+      const { ids, results, answer, elapsed, saved } = JSON.parse(raw);
+      const bank = new Map(
+        [...ctxTheoryQs, ...ctxOutputQs, ...ctxDebugQs].map((q) => [q.id, q]),
+      );
+      const round = ids.map((id: string) => bank.get(id));
+      if (Date.now() - saved > 3600000 || round.some((q: Question) => !q))
+        throw Error();
+      completed.current = results;
+      setQuestions(round);
+      setCurrentIdx(results.length);
+      setScore(summarize(results).score);
+      setDraft(answer);
+      startTimeRef.current = Date.now() - elapsed;
+      setPhase("active");
+    } catch {
+      setLoadError("This round expired or changed. Please start a new sprint.");
+    }
+  }, [uid, resumeKey, ctxTheoryQs, ctxOutputQs, ctxDebugQs]);
 
   // ── Load and start ──────────────────────────────────────────────────────────
 
   function loadAndStart(cfg: SprintConfig) {
-    setConfig(cfg);
     setLoadError(null);
     if (!ctxTheoryQs.length && !ctxOutputQs.length && !ctxDebugQs.length) {
       setLoadError("No questions found. Make sure questions are published.");
@@ -192,17 +203,20 @@ export default function SprintClient({ uid, isPro , allQuestions }: Props) {
       ctxDebugQs,
       cfg.questionCount,
     );
-    if (mixed.length === 0) {
+    if (mixed.length !== cfg.questionCount) {
       setLoadError("Not enough questions for a sprint. Please try again.");
       return;
     }
     setQuestions(mixed);
-    setResults([]);
+    completed.current = [];
+    pending.current = null;
+    finished.current = false;
+    setDraft("");
     setScore(0);
     setCurrentIdx(0);
     startTimeRef.current = Date.now();
     setPhase("active");
-    track("sprint_started", { question_count: mixed.length });
+    track("sprint_started", { track: subject, question_count: mixed.length });
     // On a phone the start button is below the fold; begin at the question.
     window.scrollTo(0, 0);
   }
@@ -210,57 +224,36 @@ export default function SprintClient({ uid, isPro , allQuestions }: Props) {
   // ── Finish sprint ───────────────────────────────────────────────────────────
 
   const finishSprint = useCallback(
-    (finalResults: QuestionResult[], finalScore: number) => {
-      const timeUsedSecs = Math.round(
-        (Date.now() - startTimeRef.current) / 1000,
+    (timedOut = false) => {
+      if (finished.current) return;
+      finished.current = true;
+      const results = closeRound(questions, completed.current, pending.current);
+      const stats = summarize(results);
+      const timeUsedSecs = Math.min(
+        questions.length * 60,
+        Math.round((Date.now() - startTimeRef.current) / 1000),
       );
-      const attempted = finalResults.filter(
-        (r) => r.outcome !== "skipped" && r.outcome !== "unscored",
-      );
-      const correct = finalResults.filter((r) => r.outcome === "correct");
-      const unscored = finalResults.filter((r) => r.outcome === "unscored");
-      const accuracy =
-        attempted.length > 0
-          ? Math.round((correct.length / attempted.length) * 100)
-          : 0;
-      const maxScore =
-        ((config?.questionCount ?? finalResults.length) - unscored.length) *
-        MAX_POINTS;
-      const { strengths, weakAreas } = computeInsights(finalResults);
-
-      const s: SprintSummary = {
-        score: finalScore,
-        maxScore,
-        accuracy,
+      const saved = {
+        ...stats,
+        track: subject,
+        questionCount: questions.length,
         timeUsedSecs,
-        results: finalResults,
-        strengths,
-        weakAreas,
-        questionCount: finalResults.length,
         completedAt: new Date().toISOString(),
       };
-      setSummary(s);
+      setSummary({ ...saved, results });
       setPhase("results");
-      track("sprint_completed", {
-        question_count: finalResults.length,
-        accuracy,
+      track(stats.attempted ? "sprint_completed" : "sprint_empty", {
+        track: subject,
+        question_count: questions.length,
+        attempted: stats.attempted,
+        accuracy: stats.accuracy,
         signed_in: Boolean(uid),
+        timed_out: timedOut,
+        skipped: results.filter((r) => r.outcome === "skipped").length,
+        unscored: results.filter((r) => r.outcome === "unscored").length,
       });
       window.scrollTo(0, 0);
-
-      const saved: SavedSprint = {
-        score: finalScore,
-        maxScore,
-        accuracy,
-        timeUsedSecs,
-        questionCount: finalResults.length,
-        attempted: attempted.length,
-        strengths,
-        weakAreas,
-        completedAt: s.completedAt,
-      };
-      // Nothing answered is not a result, so it isn't kept as a 0% sprint.
-      if (attempted.length === 0) return;
+      if (!stats.attempted) return;
       if (uid) {
         saveSprint(uid, saved)
           // A referred account's first answered sprint pays out the invite.
@@ -275,50 +268,80 @@ export default function SprintClient({ uid, isPro , allQuestions }: Props) {
         holdSprintForSignIn(saved);
       }
     },
-    [config, uid, refreshProgress],
+    [questions, subject, uid, refreshProgress],
   );
 
-  // ── Question complete ───────────────────────────────────────────────────────
+  const deadline = startTimeRef.current + questions.length * 60_000;
+  const handleTimeUp = useCallback(() => finishSprint(true), [finishSprint]);
 
-  const handleQuestionComplete = useCallback(
-    (outcome: SprintOutcome, aiScore?: number) => {
-      const q = questions[currentIdx];
-      if (!q) return;
-      const points = SPRINT_POINTS[outcome];
-      const result: QuestionResult = {
-        questionId: q.id,
-        type: q.type as "theory" | "output" | "debug",
-        category: q.category,
-        points,
-        outcome,
-        aiScore,
-      };
-      const newResults = [...results, result];
-      const newScore = score + points;
-      setResults(newResults);
-      setScore(newScore);
-      if (currentIdx >= questions.length - 1)
-        finishSprint(newResults, newScore);
-      else setCurrentIdx((i) => i + 1);
-    },
-    [questions, currentIdx, results, score, finishSprint],
-  );
+  function grade(outcome: SprintOutcome, aiScore?: number) {
+    if (
+      finished.current ||
+      currentIdx !== completed.current.length ||
+      pending.current
+    )
+      return;
+    if (Date.now() >= deadline) return handleTimeUp();
+    if (aiScore !== undefined)
+      setBalance((b) => (b === null ? null : Math.max(0, b - 1)));
+    const q = questions[currentIdx];
+    pending.current = {
+      questionId: q.id,
+      category: q.category,
+      type: q.type as QuestionResult["type"],
+      outcome,
+      aiScore,
+      points: SPRINT_POINTS[outcome],
+    };
+    setScore(summarize([...completed.current, pending.current]).score);
+  }
 
-  // ── Time up ─────────────────────────────────────────────────────────────────
+  function handleQuestionComplete(outcome: SprintOutcome, aiScore?: number) {
+    if (currentIdx !== completed.current.length || finished.current) return;
+    if (Date.now() >= deadline) return handleTimeUp();
+    grade(outcome, aiScore);
+    if (!pending.current) return;
+    completed.current.push(pending.current);
+    pending.current = null;
+    setDraft("");
+    if (completed.current.length === questions.length) finishSprint();
+    else setCurrentIdx(completed.current.length);
+  }
 
-  const handleTimeUp = useCallback(() => {
-    if (phase !== "active") return;
-    finishSprint(results, score);
-  }, [phase, results, score, finishSprint]);
+  function practiceMissed() {
+    const missed =
+      summary?.results.filter((r) => r.outcome !== "correct") ?? [];
+    const bank = [...ctxTheoryQs, ...ctxDebugQs, ...ctxOutputQs];
+    const round = reviewRound(
+      questions,
+      missed,
+      bank,
+      summary?.weakAreas.at(-1),
+    );
+    if (!round.length) return;
+    handleRetry();
+    track("sprint_started", {
+      track: subject,
+      question_count: round.length,
+      review: true,
+    });
+    setQuestions(round);
+    startTimeRef.current = Date.now();
+    setPhase("active");
+  }
 
   // ── Retry ───────────────────────────────────────────────────────────────────
 
   function handleRetry() {
     window.scrollTo(0, 0);
+    setReferralRewarded(false);
     setPhase("lobby");
     setSummary(null);
     setQuestions([]);
-    setResults([]);
+    completed.current = [];
+    pending.current = null;
+    finished.current = false;
+    setDraft("");
     setScore(0);
     setCurrentIdx(0);
   }
@@ -329,26 +352,15 @@ export default function SprintClient({ uid, isPro , allQuestions }: Props) {
     return (
       <>
         {loadError && <div css={errorToast}>{loadError}</div>}
-        <SprintLobby isPro={isPro} onStart={loadAndStart} uid={uid} />
-      </>
-    );
-  }
-
-  if (phase === "loading") {
-    return (
-      <div css={loadWrap}>
-        <Loader2
-          size={26}
-          color={C.accent}
-          style={{ animation: "spin 1s linear infinite" }}
+        <SprintLobby
+          balance={balance}
+          subject={subject}
+          counts={[ctxTheoryQs.length, ctxOutputQs.length, ctxDebugQs.length]}
+          isPro={isPro}
+          onStart={loadAndStart}
+          uid={uid}
         />
-        <span style={{ fontSize: "0.9375rem", fontWeight: 500, color: C.text }}>
-          Building your sprint…
-        </span>
-        <span style={{ fontSize: "0.8125rem", color: C.muted }}>
-          Mixing question types
-        </span>
-      </div>
+      </>
     );
   }
 
@@ -356,6 +368,7 @@ export default function SprintClient({ uid, isPro , allQuestions }: Props) {
     return (
       <SprintResults
         summary={summary}
+        onPractice={practiceMissed}
         onRetry={handleRetry}
         signedIn={!!uid}
         referralRewarded={referralRewarded}
@@ -364,30 +377,22 @@ export default function SprintClient({ uid, isPro , allQuestions }: Props) {
   }
 
   // Active sprint
-  const totalSecs =
-    (config?.questionCount ?? 10) <= 5
-      ? 300
-      : (config?.questionCount ?? 10) === 10
-        ? 600
-        : (config?.questionCount ?? 10) === 15
-          ? 900
-          : 1200;
-
   const currentQ = questions[currentIdx];
   if (!currentQ) return null;
 
   return (
     <div css={runnerWrap}>
+      {loadError && <p role="alert">{loadError}</p>}
       <SprintHUD
         score={score}
         currentIdx={currentIdx}
         totalQuestions={questions.length}
-        totalSecs={totalSecs}
+        deadline={deadline}
         onTimeUp={handleTimeUp}
       />
 
       <div css={questionArea}>
-        <div css={questionMeta}>
+        <div css={questionMeta} ref={heading} tabIndex={-1}>
           <span css={qNumBadge}>
             Question {currentIdx + 1} of {questions.length}
           </span>
@@ -395,10 +400,15 @@ export default function SprintClient({ uid, isPro , allQuestions }: Props) {
 
         {currentQ.type === "theory" && (
           <TheorySprintCard
+            balance={balance}
+            signedIn={!!uid}
+            initialAnswer={draft}
+            onSignIn={saveDraft}
             key={currentQ.id}
             q={currentQ}
             questionNumber={currentIdx + 1}
             totalQuestions={questions.length}
+            onGrade={grade}
             onComplete={handleQuestionComplete}
           />
         )}
@@ -406,6 +416,7 @@ export default function SprintClient({ uid, isPro , allQuestions }: Props) {
           <OutputSprintCard
             key={currentQ.id}
             q={currentQ}
+            onGrade={grade}
             onComplete={handleQuestionComplete}
           />
         )}
@@ -413,6 +424,7 @@ export default function SprintClient({ uid, isPro , allQuestions }: Props) {
           <DebugSprintCard
             key={currentQ.id}
             q={currentQ}
+            onGrade={grade}
             onComplete={handleQuestionComplete}
           />
         )}

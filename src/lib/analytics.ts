@@ -20,6 +20,7 @@ export type FunnelEvent =
   | "practice_answered"
   | "ai_evaluation_shown"
   | "sprint_started"
+  | "sprint_empty"
   | "sprint_completed"
   | "study_plan_generated"
   | "mock_interview_started"

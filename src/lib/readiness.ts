@@ -27,6 +27,8 @@ export interface ModeProgress {
 }
 
 export interface QuestionTotals {
+  track: import("./tracks").Track;
+  theoryIds: string[];
   theoryTotal: number;
   outputTotal: number;
   debugTotal: number;
@@ -82,10 +84,11 @@ export function modeProgress(
   masteredIds: string[],
   solvedIds: string[],
 ): ModeProgress[] {
+  const mastered = new Set(masteredIds);
   const solved = new Set(solvedIds);
   const count = (ids: string[]) => ids.filter((id) => solved.has(id)).length;
   return [
-    { done: Math.min(masteredIds.length, totals.theoryTotal), total: totals.theoryTotal },
+    { done: totals.theoryIds.filter(id => mastered.has(id)).length, total: totals.theoryTotal },
     { done: count(totals.outputIds), total: totals.outputTotal },
     { done: count(totals.debugIds), total: totals.debugTotal },
     { done: count(totals.polyfillIds), total: totals.polyfillTotal },
@@ -158,5 +161,5 @@ export function computeReadiness(input: ReadinessInputs): Readiness {
     ? Math.round(measured.reduce((s, p) => s + (p.value as number) * p.weight, 0) / weightSum)
     : 0;
 
-  return { score, label: readinessLabel(score), parts };
+  return { score, label: measured.every(p => p.key === "coverage") ? "Provisional · coverage only" : readinessLabel(score), parts };
 }

@@ -46,6 +46,7 @@ export const LOG_TOPICS = [
 export const LIMITS = { company: 80, stuckOn: 600, topics: 8 };
 
 export interface InterviewLog {
+  track?: import("./tracks").Track;
   /** Private to the user; never sent to the AI. */
   company: string;
   roundType: string;

@@ -99,7 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(u);
       if (u) {
         await loadProgress(u);
-        savePendingSprint(u.uid);
+        void savePendingSprint(u.uid);
       }
       else setProgress(null);
       setLoading(false);

@@ -5,17 +5,18 @@
 import type { Metadata } from "next";
 import { DocHero, DocSection, LinkGrid } from "@/components/seo/DocParts";
 import { RoadmapClient } from "./RoadmapClient";
-import { ROADMAP, TOTAL_DAYS, TOTAL_WEEKS } from "@/data/roadmap/roadmapData";
-import { SEO_YEAR } from "@/lib/seo/seo";
+import { TOTAL_DAYS, TOTAL_WEEKS } from "@/data/roadmap/roadmapData";
+import { Answers } from "@/components/seo/Answers";
+import { SEO_YEAR, shareImage } from "@/lib/seo/seo";
 
 // ─── Canonical URL (update if domain changes) ────────────────────────────────
 const CANONICAL = "https://jsprep.pro/roadmap";
 
 // ─── SEO Metadata ─────────────────────────────────────────────────────────────
+const image = shareImage("roadmap", "frontend");
 export const metadata: Metadata = {
   title: `Frontend Developer Roadmap ${SEO_YEAR} — JavaScript, React & DSA`,
-  description:
-    `The complete frontend developer roadmap for ${SEO_YEAR}. A 16-week, 112-day structured plan covering JavaScript, React, system design, machine coding, and DSA to prepare for product-company interviews.`,
+  description: `The complete frontend developer roadmap for ${SEO_YEAR}. A 16-week, 112-day structured plan covering JavaScript, React, system design, machine coding, and DSA to prepare for product-company interviews.`,
   keywords: [
     "frontend roadmap",
     `frontend developer roadmap ${SEO_YEAR}`,
@@ -36,14 +37,16 @@ export const metadata: Metadata = {
   alternates: { canonical: CANONICAL },
   openGraph: {
     type: "article",
+    images: [image],
     url: CANONICAL,
     title: `Frontend Developer Roadmap ${SEO_YEAR} — JavaScript, React & DSA — JSPrep Pro`,
     description:
-      "16-week structured roadmap: JavaScript internals → React deep dive → machine coding → DSA → system design. 112 daily tasks with progress tracking. Used by 5,000+ frontend developers.",
+      "16-week structured roadmap: JavaScript internals → React deep dive → machine coding → DSA → system design. 112 daily tasks with progress tracking.",
     siteName: "JSPrep Pro",
   },
   twitter: {
     card: "summary_large_image",
+    images: [image],
     title: `Frontend Developer Roadmap ${SEO_YEAR} — JSPrep Pro`,
     description:
       "16-week plan: JS → React → Machine Coding → DSA → System Design. 112 daily tasks, progress tracked in browser.",
@@ -56,10 +59,10 @@ function articleSchema() {
   return JSON.stringify({
     "@context": "https://schema.org",
     "@type": "Article",
-    headline:
-      `Frontend Developer Roadmap ${SEO_YEAR} — JavaScript, React, DSA & System Design`,
+    image,
+    headline: `Frontend Developer Roadmap ${SEO_YEAR} — JavaScript, React, DSA & System Design`,
     description:
-      "A 16-week, 112-day structured execution plan for frontend developers targeting ₹25+ LPA roles. Covers JavaScript internals, React deep dive, machine coding, data structures, and system design.",
+      "A 16-week, 112-day structured execution plan for frontend developers. Covers JavaScript internals, React deep dive, machine coding, data structures, and system design.",
     url: CANONICAL,
     author: {
       "@type": "Organization",
@@ -70,57 +73,16 @@ function articleSchema() {
       "@type": "Organization",
       name: "JSPrep Pro",
       url: "https://jsprep.pro",
-      logo: { "@type": "ImageObject", url: "https://jsprep.pro/apple-icon.png" },
+      logo: {
+        "@type": "ImageObject",
+        url: "https://jsprep.pro/apple-icon.png",
+      },
     },
     // When the roadmap was first published; no dateModified, which used to be
     // set to every build's date.
     datePublished: "2026-04-25",
-    keywords:
-      `frontend roadmap, javascript roadmap, react roadmap, frontend developer ${SEO_YEAR}`,
+    keywords: `frontend roadmap, javascript roadmap, react roadmap, frontend developer ${SEO_YEAR}`,
     mainEntityOfPage: { "@type": "WebPage", "@id": CANONICAL },
-  });
-}
-
-function faqSchema() {
-  const faqs = [
-    {
-      q: `What is the best frontend developer roadmap for ${SEO_YEAR}?`,
-      a: `The best frontend roadmap for ${SEO_YEAR} covers: JavaScript internals (closures, event loop, prototypes), React deep dive (hooks, rendering, performance), machine coding practice (30+ UI components), DSA for frontend interviews, and system design. This 16-week, 112-day roadmap on JSPrep covers all of these in a structured daily plan.`,
-    },
-    {
-      q: "How long does it take to learn frontend development?",
-      a: "With 2–3 hours per weekday and 5–6 hours on weekends, you can become interview-ready in 16 weeks (about 4 months). This roadmap is structured for exactly that timeline — 112 daily tasks spanning JavaScript, React, machine coding, data structures, and system design.",
-    },
-    {
-      q: "What should I learn first as a frontend developer — JavaScript or React?",
-      a: "Always learn JavaScript deeply before React. React is built on JavaScript, so concepts like closures, the event loop, prototypes, and async/await must be solid before React makes sense. This roadmap dedicates the first 4 weeks (28 days) to JavaScript mastery before introducing React in Month 2.",
-    },
-    {
-      q: "Do frontend developers need to know DSA (data structures and algorithms)?",
-      a: "Yes — most senior frontend interviews at top startups include DSA rounds. You don't need competitive programming depth, but you must be comfortable with arrays, linked lists, trees, graphs, dynamic programming, and the sliding window pattern. This roadmap integrates DSA practice throughout.",
-    },
-    {
-      q: "What is machine coding in frontend interviews?",
-      a: "Machine coding rounds ask you to build a complete UI component (like an autocomplete, infinite scroll, drag-and-drop kanban, or data table) from scratch within 45–60 minutes. They test component design, state management, edge-case handling, and accessibility. Month 3 of this roadmap dedicates two full weeks to machine coding practice.",
-    },
-    {
-      q: "What is the JavaScript roadmap for frontend developers?",
-      a: "The JavaScript roadmap for frontend developers covers: execution context and call stack, scope and closures, this keyword and binding, event loop and async patterns, prototypes and inheritance, ES6+ features, memory management, and polyfills. Weeks 1–4 of this roadmap cover all of these in depth.",
-    },
-    {
-      q: "What is the React roadmap for frontend developers?",
-      a: "The React roadmap covers: JSX and Fiber architecture, reconciliation and rendering phases, all core hooks (useState, useEffect, useMemo, useCallback, useRef, useContext, useReducer), custom hooks, performance optimization (React.memo, code splitting, virtualization), and advanced patterns like portals, error boundaries, and React 18 features.",
-    },
-  ];
-
-  return JSON.stringify({
-    "@context": "https://schema.org",
-    "@type": "FAQPage",
-    mainEntity: faqs.map(({ q, a }) => ({
-      "@type": "Question",
-      name: q,
-      acceptedAnswer: { "@type": "Answer", text: a },
-    })),
   });
 }
 
@@ -153,131 +115,18 @@ function learningResourceSchema() {
   });
 }
 
-// ─── SSR-Rendered Roadmap Outline (for crawlers) ──────────────────────────────
-// This is the critical SEO unlock: all 16 weeks are in the initial HTML,
-// meaning Google can index every task without executing JavaScript.
-
-function RoadmapOutline() {
-  return (
-    <section
-      aria-label="Roadmap overview — all 16 weeks"
-      // Visually hidden but fully accessible to crawlers and screen readers.
-      // We do NOT use display:none or visibility:hidden (those hide from crawlers too).
-      // We render it at 0 height with overflow hidden — Google indexes it fine.
-      style={{
-        height: 0,
-        overflow: "hidden",
-        position: "absolute",
-        pointerEvents: "none",
-      }}
-      aria-hidden="true"
-    >
-      <h2>Frontend Developer Roadmap: All 16 Weeks</h2>
-      {ROADMAP.map((month) => (
-        <div key={month.month} id={`month-${month.month}`}>
-          <h3>
-            Month {month.month}: {month.title}, Frontend Roadmap
-          </h3>
-          {month.weeks.map((week) => (
-            <div key={week.week}>
-              <h4>
-                Week {week.week}: {week.title}
-              </h4>
-              <ul>
-                {week.days.map((day) => (
-                  <li key={day.day}>
-                    <strong>Day {day.day}:</strong>
-                    <ul>
-                      {day.tasks.map((task, i) => (
-                        <li key={i}>{task.text}</li>
-                      ))}
-                    </ul>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      ))}
-    </section>
-  );
-}
-
-// ─── SSR FAQ (for crawlers + FAQ rich results) ────────────────────────────────
-function RoadmapFAQ() {
-  const faqs = [
-    {
-      q: `What is the best frontend developer roadmap for ${SEO_YEAR}?`,
-      a: `The best frontend roadmap for ${SEO_YEAR} covers JavaScript internals, React deep dive, machine coding practice, DSA, and system design. This 16-week plan covers all of these with 112 daily structured tasks.`,
-    },
-    {
-      q: "How long does it take to become a frontend developer?",
-      a: "With 2–3 hours per weekday and 5–6 hours on weekends, you can become interview-ready in 16 weeks. This roadmap is structured for exactly that timeline.",
-    },
-    {
-      q: "Should I learn JavaScript or React first?",
-      a: "JavaScript first, always. React is built on JavaScript, so closures, the event loop, and async/await must be solid before React makes sense. This roadmap spends the first 4 weeks on JavaScript mastery.",
-    },
-    {
-      q: "Do frontend developers need DSA?",
-      a: "Yes. Most senior frontend interviews include DSA rounds covering arrays, linked lists, trees, graphs, and dynamic programming. This roadmap integrates DSA throughout.",
-    },
-    {
-      q: "What is machine coding in frontend interviews?",
-      a: "Machine coding asks you to build a complete UI component (autocomplete, infinite scroll, drag-and-drop kanban) from scratch in 45–60 minutes. Month 3 of this roadmap dedicates two full weeks to machine coding practice.",
-    },
-    {
-      q: `What is the JavaScript roadmap for ${SEO_YEAR}?`,
-      a: `The ${SEO_YEAR} JavaScript roadmap covers: execution context, closures, event loop, async/await, prototypes, ES6+ features, memory management, and polyfills.`,
-    },
-    {
-      q: `What is the React roadmap for ${SEO_YEAR}?`,
-      a: `The ${SEO_YEAR} React roadmap covers: Fiber architecture, reconciliation, all hooks, custom hooks, performance optimization, portals, error boundaries, and concurrent rendering in React 18 and 19.`,
-    },
-  ];
-
-  return (
-    <section
-      style={{
-        height: 0,
-        overflow: "hidden",
-        position: "absolute",
-        pointerEvents: "none",
-      }}
-      aria-hidden="true"
-    >
-      <h2>Frontend Roadmap: Frequently Asked Questions</h2>
-      {faqs.map(({ q, a }) => (
-        <div key={q}>
-          <h3>{q}</h3>
-          <p>{a}</p>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-// ─── Page ─────────────────────────────────────────────────────────────────────
 export default function RoadmapPage() {
   return (
     <>
-      {/* ── JSON-LD schemas injected in <head> — crawlers read these immediately ── */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: articleSchema() }}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: faqSchema() }}
-      />
+
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: learningResourceSchema() }}
       />
-
-      {/* ── SSR content — Google indexes this, user sees RoadmapClient ── */}
-      <RoadmapOutline />
-      <RoadmapFAQ />
 
       <main className="doc">
         <DocHero
@@ -295,38 +144,36 @@ export default function RoadmapPage() {
         {/* ── Interactive roadmap (client-side, progress tracked in localStorage) ── */}
         <RoadmapClient />
 
-        {/* ── Visible FAQ section, good for long-tail rankings & FAQ rich results ── */}
-        <DocSection title="Frontend Roadmap: Common Questions">
-          <div className="doc-details">
-            {[
+        <Answers
+          title="Frontend roadmap questions"
+          items={[
             {
-              q: "What does this frontend roadmap cover?",
-              a: `${TOTAL_WEEKS} weeks and ${TOTAL_DAYS} days across four phases: Month 1 (JavaScript & browser internals), Month 2 (React deep dive), Month 3 (machine coding + projects), and Month 4 (interview mode — mocks, system design, and offer negotiation).`,
+              question: "What does this frontend roadmap cover?",
+              answer: `The ${TOTAL_WEEKS} weeks cover ${TOTAL_DAYS} days. Start with JavaScript and browser internals, then study React, build timed UI projects and practise interviews.`,
             },
             {
-              q: "Should I learn JavaScript or React first?",
-              a: "JavaScript first, always. React is built on JavaScript, so closures, event loop, prototypes, and async patterns must be solid before React makes sense. This roadmap dedicates the entire first month to JavaScript mastery.",
+              question: "Should I learn JavaScript or React first?",
+              answer:
+                "Start with JavaScript. Closures, the event loop and asynchronous code help explain how React components behave. The first month covers JavaScript and the second focuses on React.",
             },
             {
-              q: "Do I need DSA as a frontend developer?",
-              a: "Often, yes. Many senior frontend loops at product companies include a DSA round, so check with your recruiter. This roadmap integrates focused DSA sprints in Weeks 4, 12, and 14 — covering arrays, trees, graphs, and dynamic programming.",
+              question: "Do I need DSA as a frontend developer?",
+              answer:
+                "Some frontend interviews include data structures and algorithms. Check with your recruiter. Week 4 focuses on these problems and week 12 combines them with a project.",
             },
             {
-              q: "What is machine coding and why does this roadmap spend two weeks on it?",
-              a: "Machine coding rounds ask you to build a full UI component (autocomplete, drag-and-drop kanban, data table) within 45–60 minutes. They test component design, state handling, edge cases, and accessibility. Two dedicated weeks (Weeks 9–10) + one project week (Week 11) gives you the reps needed to build any component confidently under pressure.",
+              question:
+                "What is machine coding and why does this roadmap spend two weeks on it?",
+              answer:
+                "In a machine coding interview, you build a working component such as an autocomplete field or a data table under a time limit. Week 9 covers individual components. Week 10 combines state, interaction and accessibility in more complex interfaces.",
             },
             {
-              q: "How is this different from roadmap.sh?",
-              a: "roadmap.sh shows you what to learn. This roadmap tells you what to do each day, gives you practice tasks, machine coding builds, and DSA problems — all ordered to build interview-ready skill, not just knowledge. It's an execution plan, not a topic map.",
+              question: "How do I use the roadmap?",
+              answer:
+                "Choose a month, expand a week and follow the daily tasks. Mark each day complete to update your progress.",
             },
-          ].map(({ q, a }) => (
-              <details key={q}>
-                <summary>{q}</summary>
-                <p>{a}</p>
-              </details>
-            ))}
-          </div>
-        </DocSection>
+          ]}
+        />
 
         {/* ── Internal links, help Google understand site structure ── */}
         <DocSection title="Practice alongside this roadmap">

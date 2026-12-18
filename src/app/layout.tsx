@@ -1,7 +1,8 @@
+import ProgressSync from "@/components/ProgressSync";
 import type { Metadata } from "next";
 import "./globals.css";
 import { AuthProvider } from "@/hooks/useAuth";
-import { SITE, softwareSchema, websiteSchema, organizationSchema, KEYWORDS } from "@/lib/seo/seo";
+import { SITE, websiteSchema, organizationSchema, KEYWORDS } from "@/lib/seo/seo";
 import Navbar from "@/components/layout/Navbar";
 import SiteFooter from "@/components/layout/SiteFooter";
 import InviteBanner from "@/components/ui/InviteBanner";
@@ -75,14 +76,11 @@ export default function RootLayout({
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        {/* The App Router root layout covers every page. This rule assumes the Pages Router. */}
+        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
         <link
           rel="stylesheet"
           href="https://fonts.googleapis.com/css2?family=Host+Grotesk:wght@400;500&family=Atkinson+Hyperlegible+Mono:wght@400;500&display=swap"
-        />
-        <script
-          type="application/ld+json"
-          key="software-schema"
-          dangerouslySetInnerHTML={{ __html: softwareSchema() }}
         />
         <script
           type="application/ld+json"
@@ -132,6 +130,7 @@ export default function RootLayout({
             <AuthProvider>
               <div className="site-shell">
                 <Navbar />
+                <ProgressSync />
                 <InviteBanner />
                 <div className="site-main">{children}</div>
                 <SiteFooter />

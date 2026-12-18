@@ -1,38 +1,37 @@
 # JSPrep Pro
 
-> JSPrep Pro (https://jsprep.pro) is a frontend interview practice platform for JavaScript, React, TypeScript and frontend system design. Instead of reading answer lists, developers practise in the formats interviewers use: predicting what code prints, finding and fixing bugs, implementing polyfills, and answering theory questions that AI scores with specific feedback. It has 500+ questions and 80+ concept guides. Every question is free to practise with a free account; Pro adds unlimited AI feedback and mock interviews.
+> JSPrep Pro is a frontend interview practice platform with public concept guides, worked examples and interactive coding exercises.
 
-Platform URL: https://jsprep.pro
-Best for: developers preparing for junior to senior frontend or full-stack interviews, especially JavaScript fundamentals (closures, the event loop, promises, `this`, prototypes), React and output-based "what does this print?" questions.
-Content coverage: JavaScript (ES6 to ES2024), React (hooks, rendering, concurrent features, server components), TypeScript, frontend system design.
-Free plan: every theory, output, debug and polyfill question; progress tracking and streaks; 5- and 10-question Interview Sprints; 3 tries each of AI scoring, the AI tutor and the AI code checker; one full AI mock interview; no card required.
-Pro plan: ₹199/month in India, $9.99/month elsewhere. Unlimited AI scoring, tutor, code checker and mock interviews; full study plan; 15- and 20-question sprints; category analytics.
-Pricing page: https://jsprep.pro/pricing
-Built by: an independent frontend engineer (see https://jsprep.pro/about).
+## Public guides
 
-Question types:
-- Theory: written answers graded by AI 1–10 with specific gaps identified
-- Output prediction: predict what console.log prints — the most common real interview format
-- Debug lab: find and fix real bugs with AI feedback
-- Polyfills: implement Array.prototype.map, Promise.all, bind, debounce, deepClone and more from scratch, checked by an in-browser test runner (free, no account: https://jsprep.pro/javascript-polyfill-questions)
-- React from scratch: implement useState, useEffect, useMemo, a Redux store, React.memo, createElement and a virtual DOM diff in plain JavaScript, with the same test runner (free, no account: https://jsprep.pro/react-polyfill-questions)
+- [JavaScript interview questions](https://jsprep.pro/javascript-interview-questions)
+- [React interview questions](https://jsprep.pro/react-interview-questions)
+- [TypeScript interview questions](https://jsprep.pro/typescript-interview-questions)
+- [Frontend system design interview questions](https://jsprep.pro/system-design-interview-questions)
+- [Frontend developer roadmap](https://jsprep.pro/roadmap) covers 16 weeks of daily tasks.
 
-AI features: Answer Evaluator, AI Tutor, Code Checker, Mock Interviewer, Study Plan generator, Cheat Sheet.
+## Plans and practice
 
-## Core Platform
+- [Homepage](https://jsprep.pro/) describes the platform.
+- [Pricing](https://jsprep.pro/pricing) lists current regional prices and plan terms.
+- Free accounts include question practice, progress tracking, three lifetime uses each of AI scoring, tutoring and code checking, one mock interview and a weekly study plan.
+- Pro includes longer sprints and full study plans. AI tools share a limit of 300 requests per day, including each mock interview turn.
+- [Interview Sprint](https://jsprep.pro/sprint) offers timed practice. Guests can compare written answers with a reference and grade themselves.
 
-- [Homepage](https://jsprep.pro): Platform overview, pricing, and feature summary
-- [Interview Sprint](https://jsprep.pro/sprint): Timed mixed-question challenge — theory + output + debug under pressure, AI-scored, shareable result card
-- [Theory Questions](https://jsprep.pro/theory): 93 core JavaScript theory questions with AI-graded written answers
-- [Output Quiz](https://jsprep.pro/output-quiz): 110 output prediction questions — predict what the console prints
-- [Debug Lab](https://jsprep.pro/debug-lab): 28 real bug-fixing challenges with AI feedback
+## Interactive tools (noindex)
+
+- [Theory Questions](https://jsprep.pro/theory) for written answers
+- [Output Quiz](https://jsprep.pro/output-quiz) for predicting console output
+- [Debug Lab](https://jsprep.pro/debug-lab) for fixing bugs
+
+## Public practice and topic guides
+
 - [JavaScript Polyfill Practice](https://jsprep.pro/javascript-polyfill-questions): 25 free polyfill interview questions, each with an in-browser editor and test runner — no sign-up
 - [React Polyfill Practice](https://jsprep.pro/react-polyfill-questions): 25 free questions that rebuild React hooks, stores and internals from scratch, with an in-browser test runner — no sign-up
 - [Topic Guides — JavaScript](https://jsprep.pro/topics/javascript): Index of all JavaScript concept hubs
 - [Topic Guides — React](https://jsprep.pro/topics/react): Index of all React concept hubs
 - [Topic Guides — TypeScript](https://jsprep.pro/topics/typescript): Index of all TypeScript concept hubs
 - [Topic Guides — System Design](https://jsprep.pro/topics/system-design): Index of all Frontend System Design concept hubs
-- [Pricing](https://jsprep.pro/pricing): Free plan (every question, progress tracking, 3 tries of each AI feature) and Pro plan (unlimited AI feedback and mock interviews, full study plan)
 
 ## JavaScript Polyfill Practice (free, no sign-up)
 
@@ -240,12 +239,6 @@ Each hub contains: mental model analogy, deep code walkthrough, common misconcep
 - **Output prediction:** 100+ "what does this print?" questions on hoisting, closures, coercion and async ordering, each runnable in the browser.
 - **Concept guides:** 80+ guides with a mental model, common misconceptions, real-world usage and linked practice questions.
 - **Frontend system design:** rendering strategies, microfrontends, bundle optimisation, caching, auth, security and Core Web Vitals, from a frontend point of view.
-
-How it compares:
-- vs LeetCode: JSPrep Pro covers frontend JavaScript, React, TypeScript and system design; LeetCode focuses on data structures and algorithms.
-- vs GreatFrontEnd and BigFrontEnd.dev: similar frontend focus; JSPrep Pro adds AI-scored written answers and mock interviews.
-- vs Frontend Masters: video courses; JSPrep Pro is hands-on interview practice.
-- vs interviewing.io: live mock interviews with people; JSPrep Pro is self-paced.
 
 ## Optional
 

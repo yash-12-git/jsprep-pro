@@ -278,10 +278,11 @@ type Phase = "editing" | "comparing";
 
 interface Props {
   q: Question;
+  onGrade: (outcome: SprintOutcome, aiScore?: number) => void;
   onComplete: (outcome: SprintOutcome) => void;
 }
 
-export default function DebugSprintCard({ q, onComplete }: Props) {
+export default function DebugSprintCard({ q, onComplete, onGrade }: Props) {
   const brokenCode = q.brokenCode || q.code || "";
   const fixedCode = q.fixedCode || "";
   const bugDesc = q.bugDescription || q.explanation || "";
@@ -304,6 +305,7 @@ export default function DebugSprintCard({ q, onComplete }: Props) {
     setFinalOutcome(null);
   }
   function mark(o: "correct" | "attempted") {
+    onGrade(o);
     setFinalOutcome(o);
   }
 

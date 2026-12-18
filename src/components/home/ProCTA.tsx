@@ -50,11 +50,11 @@ export default function ProCTA() {
   // ── Logged out ────────────────────────────────────────────────────────────
   return (
     <>
-      <Link href="/auth" css={pBtnP}>
+      <Link href="/auth?next=%2Fpricing%23pro" css={pBtnP}>
         Start with Pro
       </Link>
       <p css={pcNote}>
-        You&apos;ll sign in or create an account during checkout
+        You&apos;ll sign in or create an account before confirming your upgrade
       </p>
     </>
   );

@@ -1,6 +1,7 @@
 /** @jsxImportSource @emotion/react */
 "use client";
 
+import { useTrack } from "@/contexts/TrackContext";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -48,6 +49,7 @@ const outcomeColor = (o: string) =>
       : C.muted;
 
 export default function InterviewLogClient() {
+  const { track: subject } = useTrack();
   const { user, progress, loading } = useAuth();
   const router = useRouter();
   const [logs, setLogs] = useState<SavedInterviewLog[] | null>(null);
@@ -90,6 +92,7 @@ export default function InterviewLogClient() {
     setSaved(false);
     const log: InterviewLog = {
       ...form,
+      track: subject,
       company: form.company.trim().slice(0, LIMITS.company),
       stuckOn: form.stuckOn.trim().slice(0, LIMITS.stuckOn),
       createdAt: new Date().toISOString(),

@@ -68,9 +68,20 @@ RAZORPAY_KEY_SECRET=...
 ### Step 4: Install & Run
 
 ```bash
-npm install
-npm run dev
+nvm use
+corepack enable
+yarn install --immutable
+yarn dev
 ```
+
+Use the Node 22 version in `.nvmrc` for development and production builds.
+Run `yarn build` with network access to Firestore. The build uses the system
+certificate store alongside Node's bundled roots. One-time catalog queries use
+Firestore Lite over HTTPS. A build requires published content in the configured
+project, including JavaScript and React polyfills.
+
+To verify the output locally, run `NODE_USE_SYSTEM_CA=1 yarn start` and then
+`yarn check:search http://localhost:3000` in another terminal.
 
 Open [http://localhost:3000](http://localhost:3000)
 

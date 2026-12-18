@@ -14,7 +14,12 @@ interface WeekCardProps {
   defaultOpen?: boolean;
 }
 
-export function WeekCard({ week, isDayDone, onToggleDay, defaultOpen = false }: WeekCardProps) {
+export function WeekCard({
+  week,
+  isDayDone,
+  onToggleDay,
+  defaultOpen = false,
+}: WeekCardProps) {
   const [open, setOpen] = useState(defaultOpen);
 
   const doneDays = week.days.filter((d) => isDayDone(d.day)).length;
@@ -23,29 +28,25 @@ export function WeekCard({ week, isDayDone, onToggleDay, defaultOpen = false }: 
   const isComplete = doneDays === total;
 
   return (
-    <div
+    <details
+      open={defaultOpen}
+      onToggle={(e) => setOpen(e.currentTarget.open)}
       style={{
         ...styles.weekCard,
         borderColor: isComplete
           ? "var(--color-green-border)"
           : open
-          ? "var(--color-border-strong)"
-          : "var(--color-border)",
+            ? "var(--color-border-strong)"
+            : "var(--color-border)",
       }}
     >
       {/* Header */}
-      <button
-        style={styles.weekHeader}
-        onClick={() => setOpen((o) => !o)}
-        aria-expanded={open}
-      >
+      <summary style={styles.weekHeader}>
         <span style={styles.weekNum}>WK {week.week}</span>
 
         <span style={styles.weekTitleWrap}>
           <span style={styles.weekTitle}>{week.title}</span>
-          {isComplete && (
-            <span style={styles.completeBadge}>Complete</span>
-          )}
+          {isComplete && <span style={styles.completeBadge}>Complete</span>}
         </span>
 
         <span style={styles.weekProgText}>
@@ -61,7 +62,7 @@ export function WeekCard({ week, isDayDone, onToggleDay, defaultOpen = false }: 
         >
           <ChevronRight size={16} aria-hidden="true" />
         </span>
-      </button>
+      </summary>
 
       {/* Progress bar */}
       <div style={styles.weekProgBar}>
@@ -69,24 +70,25 @@ export function WeekCard({ week, isDayDone, onToggleDay, defaultOpen = false }: 
           style={{
             ...styles.weekProgFill,
             width: `${pct}%`,
-            background: isComplete ? "var(--color-green)" : "var(--color-accent)",
+            background: isComplete
+              ? "var(--color-green)"
+              : "var(--color-accent)",
           }}
         />
       </div>
 
       {/* Days */}
-      {open && (
-        <div style={styles.daysWrap}>
-          {week.days.map((day) => (
-            <DayRow
-              key={day.day}
-              day={day}
-              isDone={isDayDone(day.day)}
-              onToggle={onToggleDay}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+
+      <div style={styles.daysWrap}>
+        {week.days.map((day) => (
+          <DayRow
+            key={day.day}
+            day={day}
+            isDone={isDayDone(day.day)}
+            onToggle={onToggleDay}
+          />
+        ))}
+      </div>
+    </details>
   );
 }

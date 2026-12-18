@@ -1,8 +1,9 @@
+import { notFound } from "next/navigation";
 import { CONTENT_COUNTS } from "@/lib/contentCounts";
 import { ImageResponse } from "next/og";
 import { getTopicBySlug } from "@/lib/cachedQueries";
 
-export const runtime = "edge";
+export const revalidate = 3600;
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -28,13 +29,10 @@ const T = {
 
 export default async function Image({ params }: { params: Promise<{ topic: string }> }) {
   const { topic: slug } = await params;
-  const topic = await getTopicBySlug(slug).catch(() => null);
+  const topic = await getTopicBySlug(slug);
+  if (!topic || topic.status !== "published") notFound();
 
-  const title = topic?.title ?? "JavaScript Interview Questions";
-  const desc = topic?.description ?? "Practice questions with AI feedback";
-  const qCount = topic?.questionCount ?? null;
-  const difficulty = topic?.difficulty ?? null;
-  const category = topic?.category ?? "JavaScript";
+  const { title, description: desc, questionCount: qCount, difficulty, category } = topic;
 
   // Trim description to fit nicely
   const shortDesc = desc.length > 110 ? desc.slice(0, 110) + "…" : desc;
@@ -320,7 +318,7 @@ export default async function Image({ params }: { params: Promise<{ topic: strin
             }}
           >
             <span style={{ fontSize: 14, color: T.green, fontWeight: 700 }}>
-              ✓ Free to practice
+              Free to practice
             </span>
           </div>
 

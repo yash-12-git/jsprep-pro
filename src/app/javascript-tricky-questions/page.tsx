@@ -9,7 +9,6 @@ import {
 } from "@/components/seo/DocParts";
 import {
   pageMeta,
-  faqSchema,
   breadcrumbSchema,
   KEYWORDS,
 } from "@/lib/seo/seo";
@@ -111,18 +110,8 @@ export default async function JavaScriptTrickyQuestionsPage() {
   const categories = [...new Set(questions.map((q) => q.category))].sort();
   const totalCount = questions.length;
 
-  const faqItems = questions.slice(0, 8).map((q) => ({
-    question: q.title,
-    answer: q.keyInsight ?? q.explanation ?? "",
-  }));
-
   return (
     <>
-      <script
-        type="application/ld+json"
-        key="faq-schema-tricky-questions"
-        dangerouslySetInnerHTML={{ __html: faqSchema(faqItems) }}
-      />
       <script
         type="application/ld+json"
         key="breadcrumb-schema-tricky-questions"

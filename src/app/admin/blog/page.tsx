@@ -1,7 +1,7 @@
 /** @jsxImportSource @emotion/react */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { css } from "@emotion/react";
 import { C, RADIUS } from "@/styles/tokens";
@@ -167,7 +167,7 @@ export default function AdminBlogPage() {
   const [loading, setLoading] = useState(true);
   const { track } = useTrack();
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const all = await getBlogPosts({ track });
@@ -178,11 +178,11 @@ export default function AdminBlogPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [track]);
 
   useEffect(() => {
     load();
-  }, [track]);
+  }, [load]);
 
   useEffect(() => {
     const q = search.toLowerCase();

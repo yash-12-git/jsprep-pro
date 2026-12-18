@@ -19,19 +19,19 @@ export default async function AnalyticsPage() {
     getQuestions({
       filters: { track, status: "published", type: "theory" },
       pageSize: 300,
-    }).catch(() => ({ questions: [] })),
+    }),
     getQuestions({
       filters: { track, status: "published", type: "output" },
       pageSize: 300,
-    }).catch(() => ({ questions: [] })),
+    }),
     getQuestions({
       filters: { track, status: "published", type: "debug" },
       pageSize: 300,
-    }).catch(() => ({ questions: [] })),
+    }),
     getQuestions({
       filters: { track, status: "published", type: "polyfill" },
       pageSize: 300,
-    }).catch(() => ({ questions: [] })),
+    }),
   ]);
   const allQuestions = {
     theory: theory.questions,
@@ -39,5 +39,5 @@ export default async function AnalyticsPage() {
     output: output.questions,
     polyfill: polyfill.questions,
   };
-  return <AnalyticsClientPage allQuestions={allQuestions} />;
+  return <AnalyticsClientPage key={track} subject={track} allQuestions={allQuestions} />;
 }

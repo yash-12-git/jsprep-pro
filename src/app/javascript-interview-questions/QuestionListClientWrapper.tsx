@@ -11,29 +11,36 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Question } from "@/types/question";
 
-export type ListQuestion = Pick<Question, "id" | "slug" | "title" | "difficulty" | "type" | "category">;
+export type ListQuestion = Pick<
+  Question,
+  "id" | "slug" | "title" | "difficulty" | "type" | "category" | "topicSlug"
+>;
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
 export default function QuestionListClientWrapper({
   questions,
   categories,
+  guides,
 }: {
   questions: ListQuestion[];
   categories: string[];
+  guides: Record<string, { href: string; title: string }[]>;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
-  
 
   // Return null — parent renders static fallback
   if (!questions.length) return null;
 
-  const byCategory = questions.reduce<Record<string, ListQuestion[]>>((acc, q) => {
-    const cat = q.category ?? "General";
-    if (!acc[cat]) acc[cat] = [];
-    acc[cat].push(q);
-    return acc;
-  }, {});
+  const byCategory = questions.reduce<Record<string, ListQuestion[]>>(
+    (acc, q) => {
+      const cat = q.category ?? "General";
+      if (!acc[cat]) acc[cat] = [];
+      acc[cat].push(q);
+      return acc;
+    },
+    {},
+  );
 
   return (
     <>
@@ -72,6 +79,15 @@ export default function QuestionListClientWrapper({
                 <span className="measured">{qs.length}</span>
               </div>
 
+              {guides[cat]?.length > 0 && (
+                <div className="doc-links doc-links--guides">
+                  {guides[cat].map((link) => (
+                    <Link key={link.href} href={link.href}>
+                      {link.title}
+                    </Link>
+                  ))}
+                </div>
+              )}
               <div className="q-list">
                 {visible.map((q) => {
                   return (
@@ -92,9 +108,7 @@ export default function QuestionListClientWrapper({
                   className="q-more"
                   onClick={() => setExpanded(isExpanded ? null : cat)}
                 >
-                  {isExpanded
-                    ? "Show less"
-                    : `${qs.length - 6} more in ${cat}`}
+                  {isExpanded ? "Show less" : `${qs.length - 6} more in ${cat}`}
                 </button>
               )}
             </div>

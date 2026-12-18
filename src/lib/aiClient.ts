@@ -24,7 +24,7 @@ export function aiErrorMessage(err: unknown): string {
       // expired session.
       return auth.currentUser
         ? "Please sign in again to use this."
-        : "AI feedback needs a free account, which includes 3 free tries of each AI feature.";
+        : "AI feedback needs a free account, which includes three free uses each of AI scoring, tutoring and code checks.";
     case 402:
       // The free allowance is used up; the server says which one.
       return (err as AIRequestError).message;

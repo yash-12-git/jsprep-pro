@@ -1,6 +1,9 @@
 /** @jsxImportSource @emotion/react */
 "use client";
 
+import { TRACK_MAP } from "@/lib/tracks";
+import { useEffect } from "react";
+import { useTrack } from "@/contexts/TrackContext";
 import { useAuth } from "@/hooks/useAuth";
 import { css } from "@emotion/react";
 import SprintClient from "./SprintClient";
@@ -14,27 +17,36 @@ const bg = css`
 `;
 
 export interface SprintWrapperProps {
+  subject: import("@/lib/tracks").Track;
   allQuestions?: {
     theory: Question[];
     output: Question[];
     debug: Question[];
-  }
+  };
 }
 
-export default function SprintWrapper({ allQuestions }: SprintWrapperProps) {
+export default function SprintWrapper({
+  allQuestions,
+  subject,
+}: SprintWrapperProps) {
   const { user, progress, loading } = useAuth();
-
+  const { setTrack } = useTrack();
+  useEffect(() => {
+    if (new URLSearchParams(location.search).get("track") === subject)
+      setTrack(subject);
+  }, [setTrack, subject]);
 
   if (loading) {
     return (
       <div
-        css={bg}
+
         style={{
-          display: "flex",
+          display: "flex", flexDirection:"column", padding:"2rem",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
+        <h1 className="doc-h1">{TRACK_MAP[subject].label} Interview Sprint</h1>
         <div css={Shared.spinner}>
           <div css={Shared.spinnerDot} />
         </div>
@@ -44,7 +56,13 @@ export default function SprintWrapper({ allQuestions }: SprintWrapperProps) {
 
   return (
     <div css={bg}>
-      <SprintClient uid={user?.uid} isPro={progress?.isPro} allQuestions={allQuestions} />
+      <SprintClient
+        key={subject + ":" + (user?.uid ?? "guest")}
+        subject={subject}
+        uid={user?.uid}
+        isPro={progress?.isPro}
+        allQuestions={allQuestions}
+      />
     </div>
   );
 }
