@@ -20,7 +20,7 @@ export default function TermsPage() {
       <p>
         JSPrep Pro provides frontend interview practice, explanations and AI
         feedback. You must be at least 18, and are responsible for activity on
-        your account, which uses your Google sign-in.
+        your account, which uses Google or email and password.
       </p>
 
       <h2>Free and Pro plans</h2>

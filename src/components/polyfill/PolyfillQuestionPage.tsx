@@ -253,6 +253,24 @@ export default async function PolyfillQuestionPage({
           />
         </section>
 
+        {track === "react" && slug === "usestate" && (
+          <section className="doc-block doc-prose" id="state-slot-trace">
+            <h2>Trace two state slots across renders</h2>
+            <p>Try this diagnostic for a hook implementation that stores values in an array.
+              Reset the cursor at the start of each render and keep the array between renders.</p>
+            <pre><code>{`const [quantity, setQuantity] = useState(2)  // slot 0
+const [gift, setGift] = useState(false)      // slot 1
+// In a click handler after this render:
+setQuantity(n => n + 1)
+setGift(true)`}</code></pre>
+            <p>The next render should read <code>3</code> and <code>true</code>. If slot 0 still
+              contains 2, check whether the setter reads the shared cursor after both calls have
+              advanced it. Capture each slot index when the hook runs. Read the current value at
+              that index when applying a functional update.</p>
+            <p>This array models one component. A real renderer also needs to keep each component’s
+              state separate. Review <Link href="/blog/javascript/javascript-closures-interview">how closures keep bindings alive</Link>.</p>
+          </section>
+        )}
         {tests.length > 0 && (
           <section className="doc-block doc-prose">
             <h2>What the tests check</h2>

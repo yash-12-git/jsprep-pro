@@ -11,7 +11,7 @@ export const page = css`
 
 export const glow = css`
   position: fixed;
-  width: 500px;
+  width: min(100vw, 500px);
   height: 500px;
   border-radius: 9999px;
   background: color-mix(in oklab, ${C.accent} 5%, transparent);
@@ -33,7 +33,7 @@ export const box = css`
   background: ${C.card};
   border: 1px solid ${C.border};
   border-radius: ${RADIUS.xxl};
-  padding: 2rem;
+  padding: clamp(1rem, 5vw, 2rem);
   text-align: center;
 `
 
@@ -94,6 +94,7 @@ export const errorNote = css`
   text-align: left;
 `
 export const warnNote = css`
+  margin-top: 1rem;
   display: flex;
   gap: 0.625rem;
   align-items: flex-start;
@@ -165,5 +166,43 @@ export const inviteNote = css`
   p {
     margin: 0;
     color: ${C.text};
+  }
+`
+
+export const emailActions = css`
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.625rem;
+  button {
+    padding: 0.625rem 0;
+    min-height: 44px;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+`
+
+export const emailForm = css`
+  display: grid;
+  gap: 0.875rem;
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid ${C.border};
+  h2 { font-size: 1.125rem; }
+  label, p { text-align: left; font-size: 0.875rem; }
+  small { color: ${C.muted}; }
+  input {
+    display: block;
+    width: 100%;
+    padding: 0.75rem;
+    margin: 0.375rem 0;
+    font-size: 1rem;
+    color: ${C.text};
+    background: ${C.bgSubtle};
+    border: 1px solid ${C.borderStrong};
+    border-radius: ${RADIUS.lg};
+    &:focus { outline: 2px solid ${C.accent}; }
   }
 `

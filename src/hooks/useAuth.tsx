@@ -16,6 +16,7 @@ import { doc, getDoc } from "firebase/firestore";
 import { auth, db } from "@/lib/firebase";
 import { identify, track } from "@/lib/analytics";
 import { useTrack } from "@/contexts/TrackContext";
+import { emailAuth } from "@/lib/emailAuth";
 import { rememberInviteCode } from "@/lib/rewardsClient";
 import { getUserProgressAndStreak, UserProgress } from "@/lib/userProgress";
 import { promoProEnd, type PromoFields } from "@/lib/promoPro";
@@ -28,6 +29,8 @@ interface AuthContextType {
   progress: UserProgress | null;
   loading: boolean;
   signInWithGoogle: () => Promise<SignInError | null>;
+  emailAuth: typeof emailAuth;
+  inviteCode: string | null;
   logout: () => Promise<void>;
   refreshProgress: () => Promise<void>;
 }
@@ -64,6 +67,7 @@ async function loadFullProgress(uid: string): Promise<UserProgress> {
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
+  const [inviteCode, setInviteCode] = useState<string | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [progress, setProgress] = useState<UserProgress | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,10 +90,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     // An invite link (?ref=CODE) can land on any page.
-    rememberInviteCode();
+    setInviteCode(rememberInviteCode());
     const unsub = onAuthStateChanged(auth, async (u) => {
       setUser(u);
       if (u) {
+        setInviteCode(null);
         await loadProgress(u);
         void savePendingSprint(u.uid);
       }
@@ -127,6 +132,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         progress,
         loading,
         signInWithGoogle,
+        emailAuth,
+        inviteCode,
         logout,
         refreshProgress,
       }}

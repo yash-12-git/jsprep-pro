@@ -34,18 +34,21 @@ export function referralLink(code: string) {
   return `${window.location.origin}/?ref=${code}`;
 }
 
-/** Keeps a ?ref= code from the URL until the visitor signs up. */
+// Keep a tab-local fallback for webviews with unavailable or partitioned storage.
+let invite: string | null = null;
+let referred = false;
+
 export function rememberInviteCode() {
   const code = new URLSearchParams(window.location.search).get("ref");
-  try {
-    if (code && /^[A-Za-z0-9]{8}$/.test(code)) storage()?.setItem(REF_KEY, code.toUpperCase());
-  } catch {
-    // A full or disabled browser store must not interrupt auth initialization.
+  if (code && /^[A-Za-z0-9]{8}$/.test(code)) {
+    invite = code.toUpperCase();
+    try { storage()?.setItem(REF_KEY, invite); } catch { /* memory only */ }
   }
+  return pendingInviteCode();
 }
 
-/** An invite link was opened on this device and not used yet. */
 export function pendingInviteCode() {
+  if (invite) return invite;
   try {
     const code = storage()?.getItem(REF_KEY);
     return code && /^[A-Z0-9]{8}$/.test(code) ? code : null;
@@ -54,13 +57,9 @@ export function pendingInviteCode() {
   }
 }
 
-export function hasPendingInvite() {
-  return Boolean(pendingInviteCode());
-}
-
 /** Signed up through an invite; the reward waits on a finished sprint. */
 export function isReferralPending() {
-  return Boolean(storage()?.getItem(REFERRED_KEY));
+  try { return referred || Boolean(storage()?.getItem(REFERRED_KEY)); } catch { return referred; }
 }
 
 /** Called right after a new account is created. */
@@ -72,8 +71,12 @@ export async function claimInviteCode() {
       method: "POST",
       body: JSON.stringify({ code }),
     });
-    if (res.ok) storage()?.setItem(REFERRED_KEY, "1");
-    storage()?.removeItem(REF_KEY);
+    referred = res.ok === true || res.reason === "already_referred";
+    invite = null;
+    try {
+      storage()?.removeItem(REF_KEY);
+      if (referred) storage()?.setItem(REFERRED_KEY, "1");
+    } catch { /* memory only */ }
   } catch (err) {
     console.error("[rewards] could not claim invite", err);
   }
@@ -81,11 +84,12 @@ export async function claimInviteCode() {
 
 /** After a sprint with answers: pays out a pending referral, if there is one. */
 export async function completeReferral(): Promise<boolean> {
-  if (!storage()?.getItem(REFERRED_KEY)) return false;
+  if (!isReferralPending()) return false;
   try {
     const res = await authedFetch("/api/referral/complete", { method: "POST" });
     if (res.ok || res.reason === "already_rewarded" || res.reason === "not_referred") {
-      storage()?.removeItem(REFERRED_KEY);
+      referred = false;
+      try { storage()?.removeItem(REFERRED_KEY); } catch { /* memory only */ }
     }
     return res.ok === true;
   } catch (err) {

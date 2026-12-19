@@ -10,6 +10,7 @@ const DISALLOW = [
   "/study-plan",
   "/api/",
   "/auth",
+  "/__/auth/",
 ];
 
 // AI / LLM crawlers — explicitly welcomed for AI SEO (GEO). Listing a bot in its

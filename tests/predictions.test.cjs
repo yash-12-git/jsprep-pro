@@ -45,7 +45,7 @@ const debug = ["NaN comparison", "Loose equality", "Plus operator"].map(
 
 async function mount(t, route, questions) {
   const page = load("app/" + route + "/page.tsx", {
-    "next/link": "a",
+    "next/link": require("./link.cjs"),
     "next/headers": { headers: async () => new Map() },
     "@/lib/cachedQueries": {
       getQuestions: async () => ({ questions }),

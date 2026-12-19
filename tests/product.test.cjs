@@ -185,7 +185,7 @@ const stubs = {
   "@/hooks/useDesktopAutoFocus": { useDesktopAutoFocus: () => null },
   "@/hooks/useAuth": { useAuth: () => ({}) },
   "@/hooks/useUpgrade": { useUpgrade: () => ({}) },
-  "next/link": "a",
+  "next/link": require("./link.cjs"),
 };
 const view = (name) =>
   load("app/sprint/components/" + name + ".tsx", stubs).default;

@@ -8,30 +8,27 @@ import { css } from "@emotion/react";
 import { Gift, X } from "lucide-react";
 import { C, RADIUS } from "@/styles/tokens";
 import { useAuth } from "@/hooks/useAuth";
-import { hasPendingInvite, rememberInviteCode } from "@/lib/rewardsClient";
 
 const DISMISS_KEY = "jsprep-invite-banner-dismissed";
 
 /**
  * Tells a signed-out visitor who opened a friend's invite link what happens
- * next: Google sign-in creates the account, and a finished sprint pays both.
+ * next: signing up creates the account, and a finished sprint pays both.
  */
 export default function InviteBanner() {
-  const { user, loading } = useAuth();
+  const { user, loading, inviteCode } = useAuth();
   const pathname = usePathname();
   const [invited, setInvited] = useState(false);
 
   useEffect(() => {
-    // Runs before AuthProvider's own effect, so store the code here too.
-    rememberInviteCode();
     let dismissed = false;
     try {
       dismissed = window.sessionStorage.getItem(DISMISS_KEY) === "1";
     } catch {
       // No storage: show it.
     }
-    setInvited(hasPendingInvite() && !dismissed);
-  }, []);
+    setInvited(!!inviteCode && !dismissed);
+  }, [inviteCode]);
 
   function dismiss() {
     setInvited(false);
@@ -43,7 +40,7 @@ export default function InviteBanner() {
   }
 
   // The sign-in page explains it itself.
-  if (!invited || loading || user || pathname === "/auth") return null;
+  if (!inviteCode || !invited || loading || user || pathname === "/auth") return null;
 
   return (
     <div css={bar} role="region" aria-label="Your invite" data-focus-hide>
@@ -51,10 +48,10 @@ export default function InviteBanner() {
         <Gift size={18} color={C.accent} css={{ flexShrink: 0 }} aria-hidden="true" />
         <p css={text}>
           <strong css={{ color: C.text, fontWeight: 500 }}>A friend invited you.</strong>{" "}
-          Continue with Google to create your free account, then finish one
+          Use Google or email to create your free account, then finish one
           Interview Sprint. You both get 2 weeks of Pro.
         </p>
-        <Link href="/auth?next=/sprint" className="btn btn--primary btn--small" css={cta}>
+        <Link href={`/auth?next=/sprint&ref=${inviteCode}`} className="btn btn--primary btn--small" css={cta}>
           Create free account
         </Link>
         <button css={closeBtn} onClick={dismiss} aria-label="Hide this message">

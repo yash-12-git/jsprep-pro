@@ -70,7 +70,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const q of [...js, ...react])
     add(polyfillPagePath(q), validDate(q.updatedAt));
   return Array.from(entries, ([path, cmsDate]) => {
-    const lastModified = editorialDate(path, cmsDate);
+    const lastModified = editorialDate(path || "/", cmsDate);
     return { url: SITE.domain + path, ...(lastModified ? { lastModified } : {}) };
   });
 }

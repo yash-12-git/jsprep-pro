@@ -4,7 +4,8 @@
 
 ## Public guides
 
-- [JavaScript interview questions](https://jsprep.pro/javascript-interview-questions)
+- [JavaScript interview questions](https://jsprep.pro/javascript-interview-questions) includes a worked promise, microtask and timer trace.
+- [JavaScript closures](https://jsprep.pro/blog/javascript/javascript-closures-interview) explains shared bindings with a shopping cart example.
 - [React interview questions](https://jsprep.pro/react-interview-questions)
 - [TypeScript interview questions](https://jsprep.pro/typescript-interview-questions)
 - [Frontend system design interview questions](https://jsprep.pro/system-design-interview-questions)

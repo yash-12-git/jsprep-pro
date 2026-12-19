@@ -143,7 +143,8 @@ const MARKETING_LINKS = (track: string) => [
 ];
 
 export default function Navbar() {
-  const { user, progress, logout } = useAuth();
+  const { user, progress, logout, inviteCode } = useAuth();
+  const signInHref = inviteCode ? "/auth?ref=" + inviteCode : "/auth";
   const { isDark, toggleTheme } = useTheme();
   const { track } = useTrack();
   const path = usePathname();
@@ -506,10 +507,10 @@ export default function Navbar() {
               </>
             ) : (
               <div css={S.authCtas}>
-                <Link href="/auth" css={S.signInBtn}>
+                <Link href={signInHref} css={S.signInBtn}>
                   Log in
                 </Link>
-                <Link href="/auth" css={S.getStartedBtn}>
+                <Link href={signInHref} css={S.getStartedBtn}>
                   Start free
                 </Link>
                 <button
@@ -555,7 +556,7 @@ export default function Navbar() {
             ))}
             <hr css={S.mobileDivider} />
             <Link
-              href="/auth"
+              href={signInHref}
               className="btn btn--primary"
               style={{ width: "100%" }}
               onClick={() => setMobileOpen(false)}
@@ -563,7 +564,7 @@ export default function Navbar() {
               Start free
             </Link>
             <Link
-              href="/auth"
+              href={signInHref}
               className="btn"
               style={{ width: "100%", marginTop: "var(--space-xs)" }}
               onClick={() => setMobileOpen(false)}

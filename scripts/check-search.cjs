@@ -77,6 +77,12 @@ async function checkSearch(origin, expected = [], request = fetch) {
     );
   }
   required.forEach(listed);
+  const examples = new Map([
+    ["/javascript-interview-questions", "queue-trace"],
+    ["/blog/javascript/javascript-closures-interview", "cart-closure"],
+    ["/react-polyfill-questions/usestate", "state-slot-trace"],
+  ]);
+  if (require.main === module) for (const path of examples.keys()) listed(path);
   const failures = [];
   const inbound = new Map(urls.map(url => [url, new Set()]));
   const outbound = new Map();
@@ -94,6 +100,19 @@ async function checkSearch(origin, expected = [], request = fetch) {
         if (target.href !== url && entries.has(target.href)) {
           destinations.add(target.href);
           inbound.get(target.href).add(url);
+        }
+      }
+      if (examples.has(path)) {
+        // The fast parser treats <pre> as raw text, including its nested tags.
+        const fragment = JSDOM.fragment(html);
+        const sample = fragment.querySelectorAll("section#" + examples.get(path));
+        assert.equal(sample.length, 1, "Expected one worked example");
+        assert.ok(sample[0].querySelector("pre code")?.textContent.trim(), "Missing example code");
+      }
+      if (path === "/") {
+        for (const target of examples.keys()) {
+          const href = production + target;
+          if (entries.has(href)) assert.ok(destinations.has(href), "Missing homepage link to " + target);
         }
       }
       const canonical = doc.querySelectorAll('link[rel="canonical"]');

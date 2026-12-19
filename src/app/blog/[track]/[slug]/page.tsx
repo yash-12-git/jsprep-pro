@@ -153,6 +153,7 @@ export default async function BlogPostPage({ params }: Props) {
   // crawlable URLs for one article. Send the mismatched ones to the canonical
   // path with a 308 instead of serving duplicate content.
   const track = post.track ?? "javascript";
+  const modified = editorialDate(`/blog/${track}/${post.slug}`, post.modifiedAt);
   if (urlTrack !== track) permanentRedirect(`/blog/${track}/${post.slug}`);
 
   const [relatedTopics, allPosts] = await Promise.all([
@@ -223,7 +224,7 @@ export default async function BlogPostPage({ params }: Props) {
             <>
               <span className="chip chip--cool">{post.category}</span>
               <span className="measured">{post.readTime}</span>
-              {post.modifiedAt && <time dateTime={post.modifiedAt}>Updated {post.modifiedAt}</time>}
+              {modified && <time dateTime={modified}>Updated {modified.slice(0, 10)}</time>}
             </>
           }
         />
@@ -241,6 +242,26 @@ export default async function BlogPostPage({ params }: Props) {
         </div>
 
         {/* Article body */}
+        {track === "javascript" && post.slug === "javascript-closures-interview" && (
+          <section id="cart-closure" className="doc-block doc-prose">
+            <h2>Debug a closure: why do two carts share a count?</h2>
+            <p>A closure retains access to a binding. Here, both functions close over the same
+              outer variable, even though they came from separate calls to makeCart.</p>
+            <pre><code>{`let count = 0
+function makeCart() {
+  return () => ++count
+}
+const addTea = makeCart()
+const addCoffee = makeCart()
+console.log(addTea(), addCoffee(), addTea())`}</code></pre>
+            <p>The output is <code>1 2 3</code>. Move <code>let count = 0</code> inside
+              <code> makeCart</code>, immediately before the return. Each call to the factory now
+              creates a separate binding, so the output becomes <code>1 1 2</code>.</p>
+            <p>Putting the declaration inside the returned arrow instead would reset the count on
+              every click. The third call catches that mistake. For a related exercise,
+              try <Link href="/react-polyfill-questions/usestate">keeping two React state slots independent</Link>.</p>
+          </section>
+        )}
         {post.content ? (
           <article
             className="blog-content doc-prose"

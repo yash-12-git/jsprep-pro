@@ -4,7 +4,7 @@ A full-stack Next.js SaaS app for JS interview preparation with Firebase Auth, F
 
 ## Tech Stack
 - **Frontend**: Next.js 14 (App Router) + TypeScript + Tailwind CSS
-- **Auth**: Firebase Authentication (Google Sign-In)
+- **Auth**: Firebase Authentication (Google and email/password)
 - **Database**: Firestore (per-user progress, bookmarks, quiz scores, streaks)
 - **Payments**: Razorpay (subscription, ₹99/month)
 - **Deployment**: Vercel (recommended)
@@ -30,7 +30,7 @@ A full-stack Next.js SaaS app for JS interview preparation with Firebase Auth, F
 1. Go to [console.firebase.google.com](https://console.firebase.google.com)
 2. Create a new project (e.g. "jsprep-pro")
 3. Go to **Build > Authentication > Get started**
-   - Enable **Google** as a sign-in provider
+   - Enable **Google** and **Email/Password** as sign-in providers
    - Add your domain to authorized domains when deploying
 4. Go to **Build > Firestore Database > Create database**
    - Start in **test mode** (update rules before going live)

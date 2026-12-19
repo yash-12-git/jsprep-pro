@@ -61,7 +61,7 @@ export default function EarnProClient() {
   }, [user, loadStatus]);
 
   const link = status ? referralLink(status.code) : "";
-  const shareText = `I've been preparing for frontend interviews on JSPrep Pro. Open my link, continue with Google and finish one Interview Sprint, and we both get 2 weeks of Pro free: ${link}`;
+  const shareText = `I've been preparing for frontend interviews on JSPrep Pro. Open my link, sign up with Google or email and finish one Interview Sprint, and we both get 2 weeks of Pro free: ${link}`;
 
   async function copyLink() {
     try {
@@ -139,8 +139,8 @@ export default function EarnProClient() {
           <ol css={steps}>
             <li>Share your link with a friend.</li>
             <li>
-              They open it and choose Continue with Google. That creates their
-              free account; there&apos;s no separate sign-up form.
+              They open it and sign up with Google or email. That creates their
+              free account.
             </li>
             <li>
               They finish one Interview Sprint, answering at least one

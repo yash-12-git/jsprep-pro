@@ -7,7 +7,14 @@ import { topicDescriptions } from "@/data/seo/topicDescriptions";
 export function editorialDate(path: string, cms?: string) {
   const slug = path.split("/").pop()!;
   const revision =
-    ["/javascript-interview-questions", "/typescript-interview-questions", "/react-interview-questions"].includes(path)
+    [
+      "/", "/privacy", "/terms",
+      "/blog/javascript/javascript-closures-interview",
+      "/react-polyfill-questions/usestate",
+      "/javascript-interview-questions",
+      "/typescript-interview-questions",
+      "/react-interview-questions",
+    ].includes(path)
       ? "2026-12-19"
       : (path === "/" + slug && Object.hasOwn(topicDescriptions, slug)) ||
         (path.startsWith("/blog/") && (Object.hasOwn(blogTitles, slug) || Object.hasOwn(blogDescriptions, slug))) ||

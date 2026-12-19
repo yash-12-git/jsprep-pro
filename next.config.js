@@ -3,6 +3,13 @@ const reactPolyfillPageSlugs = require('./src/data/reactPolyfillPageSlugs.json')
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Same-origin Firebase popup helper for the registered jsprep.pro callback.
+  async rewrites() {
+    return [{
+      source: '/__/auth/:path*',
+      destination: 'https://jsprep-pro.firebaseapp.com/__/auth/:path*',
+    }]
+  },
   // Polyfill questions moved from the generic, noindex /q/<slug> pages to
   // their own indexable pages (see src/lib/polyfillPages.ts).
   async redirects() {

@@ -33,6 +33,6 @@ export async function signInWithGoogle(): Promise<SignInError | null> {
 
   const isNew = getAdditionalUserInfo(result)?.isNewUser ?? false;
   track(isNew ? "sign_up" : "login", { method });
-  if (isNew) void claimInviteCode().catch(() => {});
+  if (isNew) await claimInviteCode().catch(() => {});
   return null;
 }

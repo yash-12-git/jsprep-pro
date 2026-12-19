@@ -64,6 +64,10 @@ export function track(event: FunnelEvent, params: Params = {}): void {
         (window.dataLayer ??= []).push(arguments);
       };
     gtag("event", event, clean);
+  } catch {
+    // One blocked provider must not suppress the other.
+  }
+  try {
     // A positive engagement signal for reports. Never discard short visits
     // or infer automation from geography. Count once per tab per UTC day.
     if (event === "practice_answered" || event === "sprint_completed") {
@@ -75,7 +79,7 @@ export function track(event: FunnelEvent, params: Params = {}): void {
       }
     }
   } catch {
-    // One blocked provider must not suppress the other.
+    // Without tab storage, retain the individual attempts.
   }
   try {
     // Same queue format as the Microsoft bootstrap in the root layout.
@@ -84,6 +88,12 @@ export function track(event: FunnelEvent, params: Params = {}): void {
       (window.clarity!.q ??= []).push(arguments);
     };
     window.clarity("event", event);
+    // Session filters remain useful even when a smart event is absent from the dashboard.
+    if (["sign_in_started", "login", "sign_up", "sign_in_cancelled", "sign_in_failed", "in_app_browser_seen", "auth_link_copied"].includes(event)) {
+      window.clarity("set", "auth_outcome", event);
+      if (params.method === "email" || params.method === "google")
+        window.clarity("set", "auth_method", params.method);
+    }
   } catch {
     // Analytics must never break the page.
   }

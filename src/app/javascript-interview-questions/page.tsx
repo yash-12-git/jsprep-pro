@@ -166,7 +166,27 @@ export default async function JSInterviewQuestionsPage() {
           }
         />
 
-        {/* ── Live question list (client component, loads from Firestore) ── */}
+        <section className="doc-block doc-prose" id="queue-trace">
+          <h2>Warm-up: which callback runs first?</h2>
+          <p>Predict the console output in a browser. Explain when each callback joins its queue.</p>
+          <pre><code>{`console.log("start")
+setTimeout(() => console.log("timer"), 0)
+Promise.resolve().then(() => {
+  console.log("promise")
+  queueMicrotask(() => console.log("nested"))
+})
+queueMicrotask(() => console.log("sibling"))
+console.log("end")`}</code></pre>
+          <details>
+            <summary>Check your prediction</summary>
+            <p><strong>start → end → promise → sibling → nested → timer</strong></p>
+            <p>The script finishes before the browser drains the microtask queue. The promise reaction
+              enters first. When it schedules the nested callback, the sibling is already waiting.
+              Both finish before the timer task can run.</p>
+            <p>Follow-up: move the sibling above the promise. It now runs before both the promise and
+              its nested callback. The timer still runs last.</p>
+          </details>
+        </section>
         <Suspense fallback={<p className="doc-line">Loading questions…</p>}>
           <QuestionList forcedTrack="javascript" />
         </Suspense>

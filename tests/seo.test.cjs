@@ -33,7 +33,7 @@ const queries = {
   }),
 };
 const mocks = {
-  "next/link": "a",
+  "next/link": require("./link.cjs"),
   "next/headers": { headers: async () => new Map() },
   "@/lib/cachedQueries": queries,
   "@/components/home/ProCTA": () => null,
@@ -106,6 +106,10 @@ async function renderPage(file, path, count, params = {}, overrides = {}) {
 const tracks = ["javascript", "react", "typescript", "system-design"];
 test("homepage and footer link to every hub before hydration", async () => {
   const { root, schema } = await renderPage("", "/", 4);
+  for (const path of ["/javascript-interview-questions", "/blog/javascript/javascript-closures-interview",
+    "/react-polyfill-questions/usestate"]) {
+    assert.ok(root.querySelector('a[href="' + path + '"]'), path);
+  }
   assert.ok(!schema.some((s) => s.offers));
   const price = normalize(root.querySelector("#pricing").text);
   assert.doesNotMatch(price, /feedback on every answer/i);
@@ -632,6 +636,10 @@ test("editorial revisions preserve newer CMS dates and leave unknown dates unset
     assert.equal(editorialDate(path, "2026-10-01"), "2026-12-18T00:00:00.000Z");
     assert.equal(editorialDate(path, "2026-12-20"), "2026-12-20T00:00:00.000Z");
   }
+  for (const path of ["/", "/blog/javascript/javascript-closures-interview", "/react-polyfill-questions/usestate"]) {
+    assert.equal(editorialDate(path, "2026-10-01"), "2026-12-19T00:00:00.000Z");
+    assert.equal(editorialDate(path, "2026-12-20"), "2026-12-20T00:00:00.000Z");
+  }
   assert.equal(editorialDate("/undated"), undefined);
 });
 
@@ -651,5 +659,28 @@ test("crawl detects an isolated sitemap page even when it links to itself", asyn
   };
   await assert.rejects(check(origin, [], request), /Unreachable from homepage/);
   include = true;
+  assert.equal(await check(origin, [], request), paths.length);
+});
+
+test("production crawl requires a real worked code block and a homepage path", async () => {
+  const check = require("../scripts/check-search.cjs");
+  const guide = "/javascript-interview-questions";
+  const paths = ["/", ...tracks.flatMap(t => ["/blog/" + t, "/topics/" + t]), guide];
+  let code = "", link = true;
+  const request = async ({ pathname }) => {
+    if (pathname === "/sitemap.xml")
+      return new Response("<urlset>" + paths.map(p => "<url><loc>" + origin + p + "</loc></url>").join("") + "</urlset>");
+    const links = paths.filter(p => link || pathname !== "/" || p !== guide)
+      .map(p => '<a class="topic-row" href="' + p + '">Topic</a>').join("");
+    return new Response('<title>Guide</title><meta name="description" content="Overview.">' +
+      '<link rel="canonical" href="' + origin + pathname + '"><h1>Guide</h1>' +
+      '<div class="post-row__title"><a href="/">Home</a></div>' + links +
+      (pathname === guide ? '<section id="queue-trace"><pre><code>' + code + '</code></pre></section>' : ""));
+  };
+  await assert.rejects(check(origin, [], request), /Missing example code/);
+  code = "console.log(1 &lt; 2)";
+  link = false;
+  await assert.rejects(check(origin, [], request), /Missing homepage link/);
+  link = true;
   assert.equal(await check(origin, [], request), paths.length);
 });

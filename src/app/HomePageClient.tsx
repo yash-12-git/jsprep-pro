@@ -165,7 +165,7 @@ interface HomePageClientProps {
 // ─── Component ────────────────────────────────────────────────────────────────
 
 export default function HomePageClient({ tracks, children }: HomePageClientProps) {
-  const { user } = useAuth();
+  const { user, inviteCode } = useAuth();
   const { track: chosen } = useTrack();
   const track: Track = tracks[chosen] ? chosen : "javascript";
   const {
@@ -193,7 +193,7 @@ export default function HomePageClient({ tracks, children }: HomePageClientProps
   const available = availableModes(inventory);
   const sprintSize = theoryCt + outputCt + debugCt;
 
-  const ctaHref = user ? "/dashboard" : "/auth";
+  const ctaHref = user ? "/dashboard" : inviteCode ? "/auth?ref=" + inviteCode : "/auth";
   const ctaLabel = user ? "Go to Dashboard" : "Start free";
 
   // Real counts from server (fall back to 0 so UI doesn't break before data loads)
@@ -510,6 +510,27 @@ export default function HomePageClient({ tracks, children }: HomePageClientProps
             </div>
           </section>
         )}
+
+        <section css={S.sec} style={{ paddingTop: 0 }} aria-labelledby="worked-examples">
+          <div css={S.headBlock}>
+            <h2 id="worked-examples" css={S.sh2}>Three interview problems to work through</h2>
+            <p css={S.ssub}>Start with a prediction, explain a bug, then implement the fix.</p>
+          </div>
+          <div css={S.aiG}>
+            <Link css={S.aiCard} prefetch={false} href="/javascript-interview-questions">
+              <strong css={S.aiLab}>JavaScript interview questions</strong>
+              <span css={S.aiDsc}>Trace a promise, a microtask and a timer in one short program.</span>
+            </Link>
+            <Link css={S.aiCard} prefetch={false} href="/blog/javascript/javascript-closures-interview">
+              <strong css={S.aiLab}>Debug a closure</strong>
+              <span css={S.aiDsc}>Find out why two shopping carts share the same item count.</span>
+            </Link>
+            <Link css={S.aiCard} prefetch={false} href="/react-polyfill-questions/usestate">
+              <strong css={S.aiLab}>Build React useState</strong>
+              <span css={S.aiDsc}>Test whether two setters update independent state slots.</span>
+            </Link>
+          </div>
+        </section>
 
         {/* ── AI TOOLS ── */}
         <section css={S.sec} style={{ paddingTop: 0 }}>
