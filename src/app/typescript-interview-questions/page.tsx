@@ -165,6 +165,9 @@ export default async function TypeScriptInterviewQuestionsPage() {
           <LinkGrid
             items={[
               ...TOPIC_SECTIONS,
+              { title: "Enums and Literal Unions", href: "/typescript-enums-interview-questions" },
+              { title: "50 TypeScript Interview Questions", href: "/blog/typescript/top-50-typescript-interview-questions" },
+              { title: "Common TypeScript Mistakes", href: "/blog/typescript/typescript-common-mistakes" },
               { title: "Browse All Topics", href: `/topics/typescript` },
             ]}
           />

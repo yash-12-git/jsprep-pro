@@ -118,7 +118,7 @@ export default async function TopicsPage({
               </div>
               <div className="q-list">
                 {catTopics.map((topic) => (
-                  <Link key={topic.slug} href={`/${topic.slug}`} className="topic-row">
+                  <Link prefetch={false} key={topic.slug} href={`/${topic.slug}`} className="topic-row">
                     <h3 className="doc-h3">
                       {topic.title
                         .replace(`${meta.label} `, "")

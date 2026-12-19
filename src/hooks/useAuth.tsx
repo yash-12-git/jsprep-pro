@@ -9,27 +9,19 @@ import {
 } from "react";
 import {
   User,
-  getAdditionalUserInfo,
   onAuthStateChanged,
-  signInWithPopup,
   signOut,
 } from "firebase/auth";
 import { doc, getDoc } from "firebase/firestore";
-import { auth, db, googleProvider } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
 import { identify, track } from "@/lib/analytics";
 import { useTrack } from "@/contexts/TrackContext";
-import { claimInviteCode, rememberInviteCode } from "@/lib/rewardsClient";
+import { rememberInviteCode } from "@/lib/rewardsClient";
 import { getUserProgressAndStreak, UserProgress } from "@/lib/userProgress";
 import { promoProEnd, type PromoFields } from "@/lib/promoPro";
 
-export type SignInError = "popup-blocked" | "network" | "other";
-
-// The user closed the popup or clicked twice: nothing went wrong.
-const CLOSED_BY_USER = new Set([
-  "auth/popup-closed-by-user",
-  "auth/cancelled-popup-request",
-  "auth/user-cancelled",
-]);
+import { signInWithGoogle, type SignInError } from "@/lib/googleSignIn";
+export type { SignInError } from "@/lib/googleSignIn";
 
 interface AuthContextType {
   user: User | null;
@@ -87,7 +79,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setProgress(await loadFullProgress(u.uid));
       } catch (retryErr) {
         console.error("[useAuth] loadProgress retry failed", retryErr);
-        // Fall through with progress = null rather than staying in loading state
+        track("profile_load_failed");
       }
     }
   }
@@ -117,27 +109,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       track: activeTrack,
     });
   }, [loading, user, progress?.isPro, activeTrack]);
-
-  async function signInWithGoogle(): Promise<SignInError | null> {
-    try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const isNew = getAdditionalUserInfo(result)?.isNewUser ?? false;
-      track(isNew ? "sign_up" : "login", { method: "google" });
-      if (isNew) claimInviteCode();
-      return null;
-    } catch (err) {
-      // Every failure used to vanish into the console, so a blocked popup
-      // looked like a dead button. Report it and let the page say why.
-      const code = (err as { code?: string })?.code ?? "unknown";
-      if (CLOSED_BY_USER.has(code)) return null;
-      track("sign_in_failed", { method: "google", code });
-      return code === "auth/popup-blocked"
-        ? "popup-blocked"
-        : code === "auth/network-request-failed"
-          ? "network"
-          : "other";
-    }
-  }
 
   async function logout() {
     await signOut(auth);

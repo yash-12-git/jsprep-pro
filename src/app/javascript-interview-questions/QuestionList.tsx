@@ -16,7 +16,7 @@ export async function getInterviewQuestions(
       getQuestions({
         filters: { track, status: "published", type },
         pageSize: 300,
-      }).catch(() => ({ questions: [] })),
+      }),
     ),
   );
   // Only what the list shows: passing whole questions sent every answer to the

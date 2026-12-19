@@ -82,7 +82,7 @@ export default function QuestionListClientWrapper({
               {guides[cat]?.length > 0 && (
                 <div className="doc-links doc-links--guides">
                   {guides[cat].map((link) => (
-                    <Link key={link.href} href={link.href}>
+                    <Link prefetch={false} key={link.href} href={link.href}>
                       {link.title}
                     </Link>
                   ))}
@@ -91,7 +91,7 @@ export default function QuestionListClientWrapper({
               <div className="q-list">
                 {visible.map((q) => {
                   return (
-                    <Link key={q.id} href={`/q/${q.slug}`} className="q-row">
+                    <Link prefetch={false} key={q.id} href={`/q/${q.slug}`} className="q-row">
                       <span className="chip">{q.difficulty}</span>
                       <span className="q-row__title">{q.title}</span>
                       {(q.type === "output" || q.type === "debug") && (

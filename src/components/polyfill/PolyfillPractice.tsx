@@ -8,7 +8,7 @@
  * The draft is kept in localStorage per question.
  */
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { css } from "@emotion/react";
 import { CheckCircle, Lightbulb, Play, RotateCcw, XCircle } from "lucide-react";
@@ -65,6 +65,24 @@ export default function PolyfillPractice({
   // Until mounted, the code is plain HTML (so it is in the server-rendered
   // page); then the editor takes over.
   const [mounted, setMounted] = useState(false);
+  const [showEditor, setShowEditor] = useState(false);
+  const panel = useRef<HTMLDivElement>(null);
+
+  // Readers can browse the requirements and starter code without loading Monaco.
+  useEffect(() => {
+    if (!panel.current || !("IntersectionObserver" in window)) {
+      setShowEditor(true);
+      return;
+    }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setShowEditor(true);
+        observer.disconnect();
+      }
+    }, { rootMargin: "300px" });
+    observer.observe(panel.current);
+    return () => observer.disconnect();
+  }, []);
 
   // One page view of a playable question.
   useEffect(() => {
@@ -72,7 +90,7 @@ export default function PolyfillPractice({
       question_type: "polyfill",
       track: questionTrack,
       slug,
-      source: "polyfill_page",
+      practice_surface: "polyfill_page",
     });
   }, [questionTrack, slug]);
 
@@ -138,7 +156,7 @@ export default function PolyfillPractice({
   );
 
   return (
-    <div css={wrap} onKeyDown={handleKeyDown}>
+    <div ref={panel} css={wrap} onKeyDown={handleKeyDown} onFocus={() => setShowEditor(true)}>
       <div css={toolbar}>
         <span css={label}>
           Your solution
@@ -164,7 +182,7 @@ export default function PolyfillPractice({
         </div>
       </div>
 
-      {mounted ? (
+      {mounted && showEditor ? (
         <CodeEditor value={code} onChange={setCode} height={editorHeight} />
       ) : (
         <pre css={staticCode} style={{ minHeight: editorHeight }}>
@@ -182,7 +200,12 @@ export default function PolyfillPractice({
             {run.allPassed ? (
               <>
                 <CheckCircle size={15} /> All {total} tests pass.
-                {!user && " Sign in to save your progress."}
+                {!user && (
+                  <a className="link" data-track="save_polyfill_result"
+                    href={`/auth?next=${encodeURIComponent(window.location.pathname)}`}>
+                    Sign in, then rerun your draft to save this solve
+                  </a>
+                )}
               </>
             ) : (
               <>

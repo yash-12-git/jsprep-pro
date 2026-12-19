@@ -78,12 +78,24 @@ async function checkSearch(origin, expected = [], request = fetch) {
   }
   required.forEach(listed);
   const failures = [];
+  const inbound = new Map(urls.map(url => [url, new Set()]));
+  const outbound = new Map();
   let pairs = 0;
   for (const url of entries) {
     const path = new URL(url).pathname;
     try {
       const html = await read(path);
       const doc = parse(html);
+      const destinations = new Set();
+      outbound.set(url, destinations);
+      for (const link of doc.querySelectorAll("a[href]")) {
+        const target = new URL(link.getAttribute("href"), url);
+        target.hash = target.search = "";
+        if (target.href !== url && entries.has(target.href)) {
+          destinations.add(target.href);
+          inbound.get(target.href).add(url);
+        }
+      }
       const canonical = doc.querySelectorAll('link[rel="canonical"]');
       assert.equal(canonical.length, 1, "Expected one canonical");
       assert.equal(
@@ -142,6 +154,26 @@ async function checkSearch(origin, expected = [], request = fetch) {
       }
     } catch (error) {
       failures.push(path + " " + error.message);
+    }
+  }
+  if (entries.has(production + "/")) {
+    const reachable = new Set([production + "/"]);
+    for (const url of reachable)
+      for (const target of outbound.get(url) || []) reachable.add(target);
+    for (const [url, sources] of inbound) {
+      if (!reachable.has(url)) failures.push("Unreachable from homepage " + url);
+      else if (sources.size < 2) failures.push("Fewer than two linking pages for " + url);
+    }
+  }
+  if (require.main === module && new URL(origin).origin === production) {
+    for (const host of ["jsprep-pro.vercel.app", "www.jsprep.pro"]) {
+      for (const path of ["/", "/questions/error-handling"]) {
+        const res = await request(new URL("https://" + host + path), {
+          redirect: "manual", signal: AbortSignal.timeout(15000),
+        });
+        if (![301, 308].includes(res.status) || res.headers.get("location") !== production + path)
+          failures.push("Expected permanent canonical redirect for " + host + path);
+      }
     }
   }
   assert.ok(!failures.length, failures.join("\n"));

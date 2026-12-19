@@ -255,6 +255,7 @@ const COPY: Record<PolyfillTrack, HubCopy> = {
     ],
     related: [
       { href: "/javascript-polyfill-questions", text: "JavaScript Polyfill Questions: map, bind, Promise.all and more" },
+      { href: "/react-interview-cheatsheet", text: "React Interview Cheat Sheet" },
       { href: "/react-interview-questions", text: "React Interview Questions with Answers" },
       { href: "/react-useeffect-interview-questions", text: "React useEffect Interview Questions" },
       { href: "/react-usestate-interview-questions", text: "React useState Interview Questions" },

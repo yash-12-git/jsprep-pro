@@ -58,7 +58,7 @@ export function LinkGrid({
   return (
     <div className="doc-links">
       {items.map((item) => (
-        <Link key={item.href} href={item.href}>
+        <Link prefetch={false} key={item.href} href={item.href}>
           {item.title}
           {item.note && <small>{item.note}</small>}
         </Link>
@@ -108,7 +108,7 @@ export function RelatedLinks({
     <ul className="doc-related">
       {items.map((item) => (
         <li key={item.href}>
-          <Link href={item.href} className="link">
+          <Link prefetch={false} href={item.href} className="link">
             {item.text}
           </Link>
         </li>

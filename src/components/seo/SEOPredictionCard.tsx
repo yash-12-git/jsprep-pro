@@ -563,6 +563,15 @@ export default function SEOPredictionCard({
                 </div>
               )}
 
+              {state === "correct" && !user && (
+                <p style={{ marginTop: "0.75rem" }}>
+                  <Link href={`/auth?next=${encodeURIComponent(quizHref)}`}
+                    className="link" data-track="continue_output_practice">
+                    Sign in free to unlock more questions and track your next answers
+                  </Link>
+                </p>
+              )}
+
               {/* Answer + explanation — only after check or reveal */}
               {(state === "correct" || state === "revealed") && (
                 <div

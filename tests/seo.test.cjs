@@ -355,7 +355,10 @@ test("category 301 is discoverable and its full answer survives in schema", asyn
   const first = await sitemap();
   assert.ok(first.some((p) => p.url === origin + "/questions/late-topic"));
   assert.equal(new Set(first.map((p) => p.url)).size, first.length);
-  assert.ok(first.every((p) => !p.lastModified && !p.url.includes("/q/")));
+  assert.ok(first.every((p) => !p.url.includes("/q/")));
+  assert.equal(first.find(p => p.url === origin + "/roadmap").lastModified, undefined);
+  assert.equal(first.find(p => p.url === origin + "/javascript-interview-questions").lastModified,
+    "2026-12-19T00:00:00.000Z");
   topics.push({ slug: "published-topic", updatedAt: "2026-06-01" });
   posts.push(
     {
@@ -620,4 +623,33 @@ test("topic search summaries replace long introductions with unique complete sen
     assert.equal(meta.openGraph.description, meta.description);
     assert.equal(meta.twitter.description, meta.description);
   }
+});
+
+test("editorial revisions preserve newer CMS dates and leave unknown dates unset", () => {
+  const { editorialDate } = load("lib/seo/editorialDates.ts");
+  for (const path of ["/react-fiber-interview-questions", "/blog/react/react-output-questions",
+    "/react-polyfill-questions/react-memo"]) {
+    assert.equal(editorialDate(path, "2026-10-01"), "2026-12-18T00:00:00.000Z");
+    assert.equal(editorialDate(path, "2026-12-20"), "2026-12-20T00:00:00.000Z");
+  }
+  assert.equal(editorialDate("/undated"), undefined);
+});
+
+test("crawl detects an isolated sitemap page even when it links to itself", async () => {
+  const check = require("../scripts/check-search.cjs");
+  const paths = ["/", ...tracks.flatMap(t => ["/blog/" + t, "/topics/" + t]), "/guide"];
+  let include = false;
+  const request = async ({ pathname }) => {
+    if (pathname === "/sitemap.xml")
+      return new Response("<urlset>" + paths.map(p => "<url><loc>" + origin + p + "</loc></url>").join("") + "</urlset>");
+    const links = paths.filter(p => p !== "/guide" || include || pathname === "/guide")
+      .map(p => '<a class="topic-row" href="' + p + '#top">Topic</a>').join("");
+    return new Response('<title>Guide</title><meta name="description" content="Overview.">' +
+      '<link rel="canonical" href="' + origin + pathname + '"><h1 id="top">Guide</h1>' +
+      '<div class="post-row__title"><a href="/">Home</a></div><a class="topic-row" href="/">Home</a>' +
+      links.replaceAll('#top', ''));
+  };
+  await assert.rejects(check(origin, [], request), /Unreachable from homepage/);
+  include = true;
+  assert.equal(await check(origin, [], request), paths.length);
 });

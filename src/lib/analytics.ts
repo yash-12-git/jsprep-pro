@@ -1,13 +1,17 @@
 // Funnel events. Each one goes to Google Analytics (for funnels and
 // conversion) and to Clarity (so session recordings can be filtered by
-// outcome). Both scripts load after hydration, so an event fired before they
-// arrive is dropped by Clarity; gtag queues it through dataLayer.
+// outcome). Both SDKs queue events until their scripts load.
 //
 // Never pass personal data (email, name, answer text) as a parameter.
 
 type Params = Record<string, string | number | boolean | undefined>;
 
 export type FunnelEvent =
+  | "sign_in_started"
+  | "sign_in_cancelled"
+  | "profile_load_failed"
+  | "auth_link_copied"
+  | "practice_engaged"
   | "sign_up"
   | "login"
   | "sign_in_failed"
@@ -38,12 +42,12 @@ declare global {
   interface Window {
     gtag?: (...args: unknown[]) => void;
     dataLayer?: unknown[];
-    clarity?: (...args: unknown[]) => void;
+    clarity?: ((...args: unknown[]) => void) & { q?: IArguments[] };
   }
 }
 
 export function track(event: FunnelEvent, params: Params = {}): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || window.location?.hostname !== "jsprep.pro") return;
   try {
     // GA4 drops string parameters past 100 characters.
     const clean = Object.fromEntries(
@@ -60,7 +64,26 @@ export function track(event: FunnelEvent, params: Params = {}): void {
         (window.dataLayer ??= []).push(arguments);
       };
     gtag("event", event, clean);
-    window.clarity?.("event", event);
+    // A positive engagement signal for reports. Never discard short visits
+    // or infer automation from geography. Count once per tab per UTC day.
+    if (event === "practice_answered" || event === "sprint_completed") {
+      const today = new Date().toISOString().slice(0, 10);
+      const key = "jsprep:practice-engaged";
+      if (window.sessionStorage.getItem(key) !== today) {
+        window.sessionStorage.setItem(key, today);
+        track("practice_engaged", { activity: event });
+      }
+    }
+  } catch {
+    // One blocked provider must not suppress the other.
+  }
+  try {
+    // Same queue format as the Microsoft bootstrap in the root layout.
+    window.clarity ??= function () {
+      // eslint-disable-next-line prefer-rest-params
+      (window.clarity!.q ??= []).push(arguments);
+    };
+    window.clarity("event", event);
   } catch {
     // Analytics must never break the page.
   }
@@ -76,7 +99,7 @@ export function identify(
   uid: string | null,
   props: { signed_in: boolean; is_pro?: boolean; track?: string },
 ): void {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || window.location?.hostname !== "jsprep.pro") return;
   try {
     const gtag =
       window.gtag ??
@@ -88,7 +111,7 @@ export function identify(
     gtag("set", { user_id: uid });
     gtag("set", "user_properties", {
       signed_in: props.signed_in ? "yes" : "no",
-      ...(props.is_pro !== undefined && { plan: props.is_pro ? "pro" : "free" }),
+      plan: props.is_pro === undefined ? null : props.is_pro ? "pro" : "free",
       ...(props.track && { track: props.track }),
     });
   } catch {

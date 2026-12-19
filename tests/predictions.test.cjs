@@ -108,6 +108,8 @@ test("each guest preview grades its actual output and reveals no explanation as 
     const q = outputs.find((q) => card.textContent.includes(q.title));
     await submit(card, q.expectedOutput);
     assert.match(card.textContent, /Correct/);
+    assert.equal(card.querySelector('[data-track="continue_output_practice"]').getAttribute("href"),
+      "/auth?next=%2Foutput-quiz");
     assert.equal(card.querySelectorAll("pre")[1].textContent, q.expectedOutput);
     assert.doesNotMatch(card.textContent, /teaching prose/);
   }

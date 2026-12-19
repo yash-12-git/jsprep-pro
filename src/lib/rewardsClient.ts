@@ -37,12 +37,25 @@ export function referralLink(code: string) {
 /** Keeps a ?ref= code from the URL until the visitor signs up. */
 export function rememberInviteCode() {
   const code = new URLSearchParams(window.location.search).get("ref");
-  if (code && /^[A-Za-z0-9]{8}$/.test(code)) storage()?.setItem(REF_KEY, code.toUpperCase());
+  try {
+    if (code && /^[A-Za-z0-9]{8}$/.test(code)) storage()?.setItem(REF_KEY, code.toUpperCase());
+  } catch {
+    // A full or disabled browser store must not interrupt auth initialization.
+  }
 }
 
 /** An invite link was opened on this device and not used yet. */
+export function pendingInviteCode() {
+  try {
+    const code = storage()?.getItem(REF_KEY);
+    return code && /^[A-Z0-9]{8}$/.test(code) ? code : null;
+  } catch {
+    return null;
+  }
+}
+
 export function hasPendingInvite() {
-  return Boolean(storage()?.getItem(REF_KEY));
+  return Boolean(pendingInviteCode());
 }
 
 /** Signed up through an invite; the reward waits on a finished sprint. */
@@ -52,7 +65,7 @@ export function isReferralPending() {
 
 /** Called right after a new account is created. */
 export async function claimInviteCode() {
-  const code = storage()?.getItem(REF_KEY);
+  const code = pendingInviteCode();
   if (!code) return;
   try {
     const res = await authedFetch("/api/referral/claim", {

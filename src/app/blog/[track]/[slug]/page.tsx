@@ -1,3 +1,4 @@
+import { editorialDate } from "@/lib/seo/editorialDates";
 import { blogTitles } from "@/data/seo/searchTitles";
 import { blogDescriptions } from "@/data/seo/blogDescriptions";
 import { Answers } from "@/components/seo/Answers";
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       keywords: post.keywords,
       type: "article",
       publishedAt: post.publishedAt,
-      modifiedAt: post.modifiedAt,
+      modifiedAt: editorialDate(`/blog/${post.track ?? "javascript"}/${post.slug}`, post.modifiedAt ?? post.publishedAt),
     }),
     alternates: { canonical: `/blog/${canonicalTrack}/${post.slug}` },
   };
@@ -161,7 +162,18 @@ export default async function BlogPostPage({ params }: Props) {
     getPublishedBlogPosts(),
   ]);
 
-  const relatedPosts = allPosts.filter((p) => p.slug !== post.slug).slice(0, 3);
+  // Every article has a path from its neighbours in the same track. Fill
+  // the remaining space with a shared topic, then the next article.
+  const peers = allPosts.filter((p) => (p.track ?? "javascript") === track);
+  const index = peers.findIndex((p) => p.slug === post.slug);
+  const others = peers.filter((p) => p.slug !== post.slug);
+  const nearby = index < 0 ? others : [...others.slice(index), ...others.slice(0, index)];
+  const relatedPosts = [...new Set([
+    ...nearby.slice(0, 1),
+    ...nearby.slice(-1),
+    ...nearby.filter((p) => p.relatedTopicSlugs?.some((s) => post.relatedTopicSlugs?.includes(s))),
+    ...nearby,
+  ])].slice(0, 3);
 
   const blogFaqItems = (
     track === 'javascript' ? BLOG_FAQS[post.slug] :
@@ -180,7 +192,7 @@ export default async function BlogPostPage({ params }: Props) {
             description: blogDescriptions[post.slug] ?? post.excerpt,
             path: `/blog/${track}/${post.slug}`,
             publishedAt: post.publishedAt,
-            modifiedAt: post.modifiedAt,
+            modifiedAt: editorialDate(`/blog/${post.track ?? "javascript"}/${post.slug}`, post.modifiedAt ?? post.publishedAt),
           }),
         }}
       />

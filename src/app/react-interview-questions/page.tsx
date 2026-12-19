@@ -174,6 +174,9 @@ export default async function ReactInterviewQuestionsPage() {
           <LinkGrid
             items={[
               ...TOPIC_SECTIONS,
+              { title: "Portals and Event Propagation", href: "/react-portals-interview-questions" },
+              { title: "Higher-Order Components", href: "/react-higher-order-components-interview-questions" },
+              { title: "Context or Redux?", href: "/blog/react/react-context-api-vs-redux" },
               { title: "Browse All Topics", href: `/topics/react` },
             ]}
           />

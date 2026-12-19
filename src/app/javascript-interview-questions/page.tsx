@@ -176,6 +176,9 @@ export default async function JSInterviewQuestionsPage() {
           <LinkGrid
             items={[
               ...TOPIC_SECTIONS,
+              { title: "Debounce and Throttle", href: "/javascript-debounce-throttle-interview-questions" },
+              { title: "Closures in Interview Code", href: "/blog/javascript/javascript-closures-interview" },
+              { title: "How We Generate Interview Questions with RAG", href: "/blog/javascript/rag-powered-interview-platform" },
               { title: "Browse All Topics", href: "/topics/javascript" },
             ]}
           />
@@ -196,6 +199,7 @@ export default async function JSInterviewQuestionsPage() {
                 href: "/javascript-interview-cheatsheet",
                 text: "JavaScript Interview Cheat Sheet (Printable PDF)",
               },
+              { href: "/javascript-output-questions", text: "Predict JavaScript Output with Worked Answers" },
               { href: "/questions/core-js", text: "Core JavaScript Questions" },
               {
                 href: "/questions/async-js",

@@ -93,10 +93,10 @@ export default async function BlogIndexPage({
               </div>
               <div>
                 <h2 className="post-row__title">
-                  <Link href={`/blog/${track}/${post.slug}`}>{post.title}</Link>
+                  <Link prefetch={false} href={`/blog/${track}/${post.slug}`}>{post.title}</Link>
                 </h2>
                 <p className="doc-line">{post.excerpt}</p>
-                <Link href={`/blog/${track}/${post.slug}`} className="link post-row__more">
+                <Link prefetch={false} href={`/blog/${track}/${post.slug}`} className="link post-row__more">
                   Read article
                 </Link>
               </div>

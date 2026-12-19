@@ -868,6 +868,23 @@ export default function SprintResults({
           </div>
         </div>
 
+        {!signedIn && (
+          <div css={S.panel} style={{ padding: "1rem 1.125rem" }}>
+            <p
+              style={{
+                margin: "0 0 0.75rem",
+                fontSize: "0.875rem",
+                color: C.text,
+              }}
+            >
+              Keep your {score}/{maxScore} result and review this {label} round on your dashboard.
+            </p>
+            <Link href="/auth?next=/dashboard" data-track="save_sprint_result" className="btn btn--primary">
+              Save my result
+            </Link>
+          </div>
+        )}
+
         {/* Category bars */}
         {catStats.length > 0 && (
           <div css={S.panel}>
@@ -1093,23 +1110,6 @@ export default function SprintResults({
         </div>
 
         {signedIn && <EarnProOffer referralRewarded={referralRewarded} />}
-
-        {!signedIn && (
-          <div css={S.panel} style={{ padding: "1rem 1.125rem" }}>
-            <p
-              style={{
-                margin: "0 0 0.75rem",
-                fontSize: "0.875rem",
-                color: C.text,
-              }}
-            >
-              Sign in to keep this result and see it on your dashboard.
-            </p>
-            <Link href="/auth?next=/dashboard" className="btn btn--primary">
-              Save my result
-            </Link>
-          </div>
-        )}
 
         {/* Bottom actions */}
         <div css={S.ctaRow}>

@@ -4,7 +4,7 @@ import { useAuth, type SignInError } from '@/hooks/useAuth'
 import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { Chrome, Gift, TriangleAlert } from 'lucide-react'
-import { hasPendingInvite } from '@/lib/rewardsClient'
+import { pendingInviteCode } from '@/lib/rewardsClient'
 import { track } from '@/lib/analytics'
 import Link from 'next/link'
 import * as S from './styles'
@@ -13,6 +13,7 @@ import * as S from './styles'
 // so visitors arriving from a LinkedIn or Instagram post could never get past here.
 const IN_APP: [RegExp, string][] = [
   [/LinkedInApp/i, 'LinkedIn'],
+  [/TikTok|BytedanceWebview/i, 'TikTok'],
   [/Instagram/i, 'Instagram'],
   [/FBAN|FBAV|FB_IAB/i, 'Facebook'],
   [/MicroMessenger/i, 'WeChat'],
@@ -26,6 +27,8 @@ function inAppBrowser(ua: string): string | null {
 }
 
 const ERRORS: Record<SignInError, string> = {
+  cancelled: 'Google sign-in was cancelled. You can try again or continue practising as a guest.',
+  storage: 'Open this link in a regular browser window with site storage enabled, then try again.',
   'popup-blocked':
     'Your browser blocked the Google sign-in window. Allow pop-ups for jsprep.pro, then try again.',
   network: 'Couldn’t reach Google. Check your connection and try again.',
@@ -42,12 +45,19 @@ export default function AuthPage() {
   // null until tried; false means the browser refused to copy.
   const [copied, setCopied] = useState<boolean | null>(null)
 
-  useEffect(() => setInvited(hasPendingInvite()), [])
+  const [returnLink, setReturnLink] = useState('')
   useEffect(() => {
+    const url = new URL(window.location.href)
+    const direct = url.searchParams.get('ref')
+    const invite = direct && /^[a-z0-9]{8}$/i.test(direct) ? direct : pendingInviteCode()
+    setInvited(!!invite)
+    if (invite) url.searchParams.set('ref', invite)
+    setReturnLink(url.href)
     const app = inAppBrowser(navigator.userAgent)
-    if (!app) return
-    setInApp({ app, android: /Android/i.test(navigator.userAgent) })
-    track('in_app_browser_seen', { app })
+    if (app) {
+      setInApp({ app, android: /Android/i.test(navigator.userAgent) })
+      track('in_app_browser_seen', { app })
+    }
   }, [])
   useEffect(() => {
     if (loading || !user) return
@@ -57,16 +67,23 @@ export default function AuthPage() {
   }, [user, loading, router])
 
   async function onGoogle() {
+    if (busy || user || inApp) return
     setError(null)
     setBusy(true)
-    setError(await signInWithGoogle())
-    setBusy(false)
+    try {
+      setError(await signInWithGoogle())
+    } catch {
+      setError('other')
+    } finally {
+      setBusy(false)
+    }
   }
 
   async function copyLink() {
-    const url = window.location.href
+    const url = returnLink
     try {
       await navigator.clipboard.writeText(url)
+      track('auth_link_copied', { method: 'clipboard' })
       setCopied(true)
       return
     } catch {
@@ -80,12 +97,16 @@ export default function AuthPage() {
     document.body.appendChild(field)
     field.select()
     try {
-      setCopied(document.execCommand('copy'))
+      const ok = document.execCommand('copy')
+      if (ok) track('auth_link_copied', { method: 'selection' })
+      setCopied(ok)
     } finally {
       field.remove()
     }
   }
 
+  const showHandoff = inApp || error === 'storage' || error === 'popup-blocked'
+  const browser = inApp?.android ? 'Chrome' : 'Safari or Chrome'
   return (
     <main css={S.page}>
       <div css={S.glow} />
@@ -104,44 +125,37 @@ export default function AuthPage() {
               </p>
             </div>
           )}
-          {inApp ? (
+          {!inApp && (
+            <button type="button" css={S.googleBtn} data-track="google_sign_in" onClick={onGoogle}
+              disabled={busy || !returnLink || !!user}>
+              <Chrome size={18} /> {busy || user ? 'Waiting for Google…' : error ? 'Try Google again' : 'Continue with Google'}
+            </button>
+          )}
+          {error && !inApp && <p css={S.errorNote} role="alert">{ERRORS[error]}</p>}
+          {showHandoff && (
             <div css={S.warnNote} role="status">
               <TriangleAlert size={16} aria-hidden="true" />
-              <div>
+              <div css={{ minWidth: 0 }}>
                 <p>
-                  Google sign-in doesn&apos;t work inside {inApp.app}&apos;s built-in
-                  browser. Copy the link and open it in{' '}
-                  {inApp.android ? 'Chrome' : 'Safari or Chrome'} to sign in.
-                </p>
-                {/* An intent:// "Open in Chrome" link was tried here, but LinkedIn's
-                    browser loads it as a page and shows an error, and its ⋮ menu
-                    has no "Open in browser". Copying the link is the one route
-                    that works in every in-app browser. */}
-                <p css={S.hint}>
-                  {copied === false
-                    ? 'Couldn’t copy automatically. Press and hold jsprep.pro/auth to copy it.'
-                    : copied
-                      ? `Now open ${inApp.android ? 'Chrome' : 'Safari or Chrome'}, paste it into the address bar and sign in.`
-                      : 'jsprep.pro/auth'}
+                  {inApp && `Google sign-in may be blocked inside ${inApp.app}. `}
+                  Open this page in {browser} using the browser menu, or copy the link and paste it there.
                 </p>
                 <div css={S.noteActions}>
                   <button type="button" css={S.noteBtn} onClick={copyLink}>
-                    {copied ? 'Link copied' : 'Copy link'}
+                    {copied ? 'Link copied' : 'Copy sign-in link'}
                   </button>
-                  <Link css={S.noteBtn} href="/sprint">
-                    Practise without an account
-                  </Link>
                 </div>
+                {copied === false && (
+                  <label>
+                    Select and copy your sign-in link
+                    <input readOnly value={returnLink} onFocus={e => e.currentTarget.select()}
+                      css={{ width: '100%', fontSize: '1rem', marginTop: 6 }} />
+                  </label>
+                )}
               </div>
             </div>
-          ) : (
-            <button css={S.googleBtn} onClick={onGoogle} disabled={busy}>
-              <Chrome size={18} /> {busy ? 'Waiting for Google…' : 'Continue with Google'}
-            </button>
           )}
-          {error && !inApp && (
-            <p css={S.errorNote} role="alert">{ERRORS[error]}</p>
-          )}
+          {(error || inApp) && <p><Link className="link" href="/sprint">Practise without an account</Link></p>}
           <p css={S.legal}>By signing in, you agree to our <Link href="/terms" style={{ textDecoration: 'underline' }}>Terms of Service</Link> and <Link href="/privacy" style={{ textDecoration: 'underline' }}>Privacy Policy</Link>.</p>
         </div>
       </div>
